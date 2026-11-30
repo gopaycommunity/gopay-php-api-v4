@@ -15,7 +15,7 @@ Requires **PHP ≥ 8.1**. Transport-agnostic — works with any PSR-18 HTTP clie
 
 ## v3 → v4 migration
 
-See [MIGRATION.md](MIGRATION.md) for a full breakdown. The SDK is v4-only — not source-level compatible with `gopay/payments-sdk` v1.
+See [MIGRATION.md](MIGRATION.md) for a full breakdown. The SDK is v4-only — not source-level compatible with the API v3 SDK, `gopay/payments-sdk-php`.
 
 Key changes:
 - **Gateway URL changed** — update your `Config` initialization

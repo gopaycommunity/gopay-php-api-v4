@@ -44,7 +44,7 @@ published docs show — which comes from one of two places:
 
 ```bash
 SPEC_SOURCE=https://payments-api.beta.gopay.com/spec/en/payments.yaml composer codegen
-SPEC_SOURCE=../gopay-payments-api-v4/spec/payments.yaml composer codegen
+SPEC_SOURCE=../gopay-payments-api-v4/spec/en/payments.yaml composer codegen
 ```
 
 Codegen stages the spec to a temporary file, strips the Prism mock server the feed injects as
@@ -96,8 +96,9 @@ check the Generated files themselves for level-10 violations.
 composer ci
 ```
 
-This runs in order: `cs` (php-cs-fixer), `phpstan`, `test` (phpunit). Run before every commit.
-The pre-commit hook (captainhook) runs `composer ci` automatically.
+This runs in order: `cs` (php-cs-fixer), `phpstan`, `test` (phpunit). Run it before every commit:
+the pre-commit hook (captainhook) only checks PHP syntax, and the commit-msg hook only checks the
+message format and the GPOMA key.
 
 Individual steps:
 ```bash
@@ -189,7 +190,7 @@ When the browser SDK's iframe yields a JWE payload (return-payload mode), the PH
 
 ## v3 → v4 migration
 
-See `MIGRATION.md`. The SDK is v4-only — no source-level compat with `gopay/payments-sdk` v1.
+See `MIGRATION.md`. The SDK is v4-only — no source-level compat with the API v3 SDK, `gopay/payments-sdk-php`.
 The major changes: gateway URL and a create→charge flow replacing the default redirect flow;
 `gw_url` remains available as the hosted-gateway integration.
 9 v3 methods (pre-auth, EET, account statement, payment instruments) have no v4 equivalent.

@@ -12,9 +12,9 @@ use GoPay\Payments\Generated\Model\PaymentDetails;
  *
  * Run: phpunit --group e2e
  *
- * Targets the Stoplight mock API by default (GOPAY_PAYMENTS_V4_BASE_URL in .env).
- * Switch GOPAY_PAYMENTS_V4_BASE_URL to https://gate.gopay.com/gp-gw/api/4.0
- * and supply sandbox credentials for live sandbox testing.
+ * Targets the sandbox. GOPAY_PAYMENTS_V4_BASE_URL in .env overrides the base URL.
+ * The tests need sandbox credentials in .env and are skipped without them.
+ * Never point them at production (gate.gopay.com): they create real payments.
  */
 #[\PHPUnit\Framework\Attributes\Group('e2e')]
 class PaymentsE2ETest extends E2ETestCase

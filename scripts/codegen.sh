@@ -40,7 +40,7 @@ codegen: no spec source given.
 Set SPEC_SOURCE to the next spec. It may be a URL or a local path:
 
   SPEC_SOURCE='https://…/spec/en/payments.yaml' composer codegen   # internal feed
-  SPEC_SOURCE='../gopay-payments-api-v4/spec/payments.yaml' composer codegen   # sideload
+  SPEC_SOURCE='../gopay-payments-api-v4/spec/en/payments.yaml' composer codegen   # sideload
 
 See CLAUDE.md ("Model classes — generated") for both sources.
 USAGE

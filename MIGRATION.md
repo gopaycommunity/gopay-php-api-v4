@@ -1,7 +1,7 @@
-# Migration Guide: `gopay/payments-sdk` v1 (API v3) → v2 (API v4)
+# Migration Guide: `gopay/payments-sdk-php` (API v3) → `gopaycommunity/gopay-php-api-v4` (API v4)
 
-This SDK (v2) targets the GoPay Payments API **v4**. It has no source-level compatibility with
-`gopay/payments-sdk` v1, which targeted API v3.
+This SDK (`gopaycommunity/gopay-php-api-v4` 1.x) targets the GoPay Payments API **v4**. It has no
+source-level compatibility with the API v3 SDK, `gopay/payments-sdk-php`.
 
 ---
 
@@ -60,7 +60,7 @@ payment ID.
 
 | Change | Why it's invisible |
 |---|---|
-| `createPayment`: goid moves from body to URL path | Already auto-injected from config in v1 |
+| `createPayment`: goid moves from body to URL path | Already auto-injected from config in the API v3 SDK |
 | `getStatus`: `/payments/payment/{id}` → `/payments/{id}` | Pure internal path change |
 | `getQrPayment`: path + `/info` suffix | Pure internal path change |
 | `getCardDetails` / `deleteCard`: `/payments/cards/` → `/cards/tokens/` | Pure internal path change |
@@ -73,10 +73,10 @@ payment ID.
 ### 1. Gateway URL must change (consumer-facing)
 
 ```php
-// v1 (API v3)
+// API v3 SDK
 new Config(['gatewayUrl' => 'https://gw.sandbox.gopay.com/api']);
 
-// v2 (API v4)
+// this SDK (API v4)
 new GoPayClient(new Config(environment: Environment::Sandbox));
 // baseUrl: 'https://gw.sandbox.gopay.com/gp-gw/api/4.0'
 ```
@@ -86,11 +86,11 @@ Every consumer must update their initialization config.
 ### 2. Payment flow changed: create → charge (no redirect)
 
 ```php
-// v1 (API v3) — redirect-based
+// API v3 SDK — redirect-based
 $payment = $gopay->createPayment([...]);
 header('Location: ' . $payment->json['gw_url']); // REDIRECT the customer
 
-// v2 (API v4) — charge-based (server-side)
+// this SDK (API v4) — charge-based (server-side)
 $payment = $sdk->createPayment($goid, [...]);
 // gw_url is not used by the flow below. It is still GoPay's hosted gateway,
 // offering every method the eshop has enabled — redirect there deliberately
@@ -142,11 +142,11 @@ The embed.js concept is gone in v4. Use the browser SDK iframe instead.
 `getHistoryRefunds()` is gone entirely. Both need consumer changes.
 
 ```php
-// v1 (API v3) — refund described by a nested EET-era payload, returns the payment
+// API v3 SDK — refund described by a nested EET-era payload, returns the payment
 $gopay->refundPayment($paymentId, ['amount' => 1000]);
 $gopay->getHistoryRefunds($paymentId);
 
-// v2 (API v4) — refund is its own resource with its own ID
+// this SDK (API v4) — refund is its own resource with its own ID
 $refund = $sdk->refundPayment($paymentId, ['amount' => 1000]); // RefundDetails
 $refund->getId();                    // refund ID, not the payment ID
 $refund->getState();                 // REQUESTED → SUCCESS | FAILED (asynchronous)
@@ -166,10 +166,10 @@ on top of an existing payment, in v4 it is its own resource with its own ID, cre
 the eshop and holding a payment template of its own.
 
 ```php
-// v1 (API v3) — recurrence attached to a payment that already exists
+// API v3 SDK — recurrence attached to a payment that already exists
 $gopay->createRecurrence($paymentId, [...]);
 
-// v2 (API v4) — recurrence created against the eshop, no payment yet
+// this SDK (API v4) — recurrence created against the eshop, no payment yet
 $recurrence = $sdk->createRecurrence($goid, [
     'type'               => 'ON_DEMAND',    // or 'AUTO' with a 'schedule'
     'recurrence_date_to' => '2027-09-04',
@@ -192,7 +192,7 @@ the customer has paid it — `recurrenceNext()` answers `409` until then. See
 
 These 9 methods are gone in v4. They will throw HTTP 404 if called against the v4 API.
 
-| v1 method | v3 endpoint | v4 status |
+| API v3 SDK method | v3 endpoint | v4 status |
 |---|---|---|
 | `refundPaymentEET` | `POST /payments/payment/{id}/refund` | ✗ EET abolished Jan 2023, no v4 equivalent |
 | `captureAuthorization` / `captureAuthorizationPartial` | `POST /payments/payment/{id}/capture` | ✗ |
