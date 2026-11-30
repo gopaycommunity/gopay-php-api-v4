@@ -15,7 +15,7 @@
 /**
  * Payments
  *
- * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference.
+ * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference. The guides start at [api-docs.gopay.com/en/docs/00-overview](https://api-docs.gopay.com/en/docs/00-overview). The endpoint the merchant implements to receive events is described by the [webhooks specification](https://api-docs.gopay.com/spec/en/webhooks.yaml). [llms.txt](https://api-docs.gopay.com/llms.txt) lists the guides and this reference as Markdown, and both specifications as OpenAPI documents, for tools that read them.
  *
  * The version of the OpenAPI document: 4.0
  * Contact: integration@gopay.com
@@ -36,7 +36,7 @@ use \GoPay\Payments\Generated\ObjectSerializer;
  * CardTokenStatus Class Doc Comment
  *
  * @category Class
- * @description Current status of a permanent card token. - &#x60;ACTIVE&#x60; - The token is valid and can be used for payments - &#x60;SUSPENDED&#x60; - The token is temporarily suspended and cannot be used - &#x60;DELETED&#x60; - The token has been permanently deleted
+ * @description Current status of a permanent card token. - &#x60;ACTIVE&#x60; - The token is valid and can be used for payments - &#x60;SUSPENDED&#x60; - The token is temporarily suspended and cannot be used - &#x60;DELETED&#x60; - The token has been permanently deleted. A deleted card is no longer readable; &#x60;GET /cards/tokens/{card_id}&#x60; answers &#x60;404&#x60;
  * @package  GoPay\Payments\Generated
  * @author   OpenAPI Generator team
  * @link     https://openapi-generator.tech

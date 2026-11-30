@@ -15,7 +15,7 @@
 /**
  * Payments
  *
- * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference.
+ * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference. The guides start at [api-docs.gopay.com/en/docs/00-overview](https://api-docs.gopay.com/en/docs/00-overview). The endpoint the merchant implements to receive events is described by the [webhooks specification](https://api-docs.gopay.com/spec/en/webhooks.yaml). [llms.txt](https://api-docs.gopay.com/llms.txt) lists the guides and this reference as Markdown, and both specifications as OpenAPI documents, for tools that read them.
  *
  * The version of the OpenAPI document: 4.0
  * Contact: integration@gopay.com
@@ -408,7 +408,7 @@ class QRCodeList implements ModelInterface, ArrayAccess, \JsonSerializable
     /**
      * Sets mnbQr
      *
-     * @param string|null $mnbQr QR code in the MNB (Magyar Nemzeti Bank) format, commonly used in Hungary. Encoded as a base64 image in the requested format.
+     * @param string|null $mnbQr QR code in the MNB (Magyar Nemzeti Bank) format, commonly used in Hungary. Encoded as a base64 image in the requested format. The API does not return it yet.
      *
      * @return self
      */

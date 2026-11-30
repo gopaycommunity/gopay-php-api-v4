@@ -15,7 +15,7 @@
 /**
  * Payments
  *
- * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference.
+ * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference. The guides start at [api-docs.gopay.com/en/docs/00-overview](https://api-docs.gopay.com/en/docs/00-overview). The endpoint the merchant implements to receive events is described by the [webhooks specification](https://api-docs.gopay.com/spec/en/webhooks.yaml). [llms.txt](https://api-docs.gopay.com/llms.txt) lists the guides and this reference as Markdown, and both specifications as OpenAPI documents, for tools that read them.
  *
  * The version of the OpenAPI document: 4.0
  * Contact: integration@gopay.com
@@ -372,8 +372,14 @@ class PaymentCardInput implements ModelInterface, ArrayAccess, \JsonSerializable
         if ($this->container['cardToken'] === null) {
             $invalidProperties[] = "'cardToken' can't be null";
         }
+        if ($this->container['protocolVersion'] === null) {
+            $invalidProperties[] = "'protocolVersion' can't be null";
+        }
         if ($this->container['signature'] === null) {
             $invalidProperties[] = "'signature' can't be null";
+        }
+        if ($this->container['signedMessage'] === null) {
+            $invalidProperties[] = "'signedMessage' can't be null";
         }
         if ($this->container['data'] === null) {
             $invalidProperties[] = "'data' can't be null";
@@ -469,7 +475,7 @@ class PaymentCardInput implements ModelInterface, ArrayAccess, \JsonSerializable
     /**
      * Gets protocolVersion
      *
-     * @return string|null
+     * @return string
      */
     public function getProtocolVersion()
     {
@@ -479,7 +485,7 @@ class PaymentCardInput implements ModelInterface, ArrayAccess, \JsonSerializable
     /**
      * Sets protocolVersion
      *
-     * @param string|null $protocolVersion Version of the Google Pay API protocol used to encrypt the payment data
+     * @param string $protocolVersion Version of the Google Pay API protocol used to encrypt the payment data
      *
      * @return self
      */
@@ -550,7 +556,7 @@ class PaymentCardInput implements ModelInterface, ArrayAccess, \JsonSerializable
     /**
      * Gets signedMessage
      *
-     * @return string|null
+     * @return string
      */
     public function getSignedMessage()
     {
@@ -560,7 +566,7 @@ class PaymentCardInput implements ModelInterface, ArrayAccess, \JsonSerializable
     /**
      * Sets signedMessage
      *
-     * @param string|null $signedMessage JSON-encoded string containing the encrypted payment data
+     * @param string $signedMessage JSON-encoded string containing the encrypted payment data
      *
      * @return self
      */

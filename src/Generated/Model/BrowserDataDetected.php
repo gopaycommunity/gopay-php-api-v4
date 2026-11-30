@@ -15,7 +15,7 @@
 /**
  * Payments
  *
- * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference.
+ * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference. The guides start at [api-docs.gopay.com/en/docs/00-overview](https://api-docs.gopay.com/en/docs/00-overview). The endpoint the merchant implements to receive events is described by the [webhooks specification](https://api-docs.gopay.com/spec/en/webhooks.yaml). [llms.txt](https://api-docs.gopay.com/llms.txt) lists the guides and this reference as Markdown, and both specifications as OpenAPI documents, for tools that read them.
  *
  * The version of the OpenAPI document: 4.0
  * Contact: integration@gopay.com
@@ -299,12 +299,6 @@ class BrowserDataDetected implements ModelInterface, ArrayAccess, \JsonSerializa
             $invalidProperties[] = "invalid value for 'ip', the character length must be smaller than or equal to 45.";
         }
 
-        if ($this->container['userAgent'] === null) {
-            $invalidProperties[] = "'userAgent' can't be null";
-        }
-        if ($this->container['acceptHeader'] === null) {
-            $invalidProperties[] = "'acceptHeader' can't be null";
-        }
         return $invalidProperties;
     }
 
@@ -354,7 +348,7 @@ class BrowserDataDetected implements ModelInterface, ArrayAccess, \JsonSerializa
     /**
      * Gets userAgent
      *
-     * @return string
+     * @return string|null
      */
     public function getUserAgent()
     {
@@ -364,7 +358,7 @@ class BrowserDataDetected implements ModelInterface, ArrayAccess, \JsonSerializa
     /**
      * Sets userAgent
      *
-     * @param string $userAgent User-Agent header sent with the request
+     * @param string|null $userAgent User-Agent header sent with the request. Absent when the request carried none
      *
      * @return self
      */
@@ -381,7 +375,7 @@ class BrowserDataDetected implements ModelInterface, ArrayAccess, \JsonSerializa
     /**
      * Gets acceptHeader
      *
-     * @return string
+     * @return string|null
      */
     public function getAcceptHeader()
     {
@@ -391,7 +385,7 @@ class BrowserDataDetected implements ModelInterface, ArrayAccess, \JsonSerializa
     /**
      * Sets acceptHeader
      *
-     * @param string $acceptHeader JSON-encoded Accept headers sent with the request
+     * @param string|null $acceptHeader JSON-encoded headers of the request whose name starts with `Accept`, such as `Accept` and `Accept-Language`. Absent when the request carried none
      *
      * @return self
      */

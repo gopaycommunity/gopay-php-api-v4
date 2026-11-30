@@ -15,7 +15,7 @@
 /**
  * Payments
  *
- * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference.
+ * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference. The guides start at [api-docs.gopay.com/en/docs/00-overview](https://api-docs.gopay.com/en/docs/00-overview). The endpoint the merchant implements to receive events is described by the [webhooks specification](https://api-docs.gopay.com/spec/en/webhooks.yaml). [llms.txt](https://api-docs.gopay.com/llms.txt) lists the guides and this reference as Markdown, and both specifications as OpenAPI documents, for tools that read them.
  *
  * The version of the OpenAPI document: 4.0
  * Contact: integration@gopay.com
@@ -36,7 +36,7 @@ use \GoPay\Payments\Generated\ObjectSerializer;
  * Emv3DSState Class Doc Comment
  *
  * @category Class
- * @description The lifecycle state of an EMV 3-D Secure authentication. - &#x60;CREATED&#x60; - The 3-D Secure authentication has been initiated - &#x60;CHALLENGE_REQUIRED&#x60; - The customer must complete a 3-D Secure challenge, such as a one-time code or a confirmation in the banking app - &#x60;AUTHENTICATED_CHALLENGE&#x60; - The customer was authenticated through a challenge - &#x60;AUTHENTICATED_FRICTIONLESS&#x60; - The customer was authenticated without a challenge (frictionless flow) - &#x60;NOT_AUTHENTICATED&#x60; - The 3-D Secure authentication was not completed - &#x60;FAILED&#x60; - The 3-D Secure authentication failed
+ * @description The lifecycle state of an EMV 3-D Secure authentication. - &#x60;CREATED&#x60; - The 3-D Secure authentication has been initiated - &#x60;CHALLENGE_REQUIRED&#x60; - The customer must complete a 3-D Secure challenge, such as a one-time code or a confirmation in the banking app - &#x60;AUTHENTICATED_CHALLENGE&#x60; - The customer was authenticated through a challenge - &#x60;AUTHENTICATED_FRICTIONLESS&#x60; - The customer was authenticated without a challenge (frictionless flow) - &#x60;NOT_AUTHENTICATED&#x60; - The 3-D Secure authentication was not completed - &#x60;FAILED&#x60; - The 3-D Secure authentication failed  The state describes the authentication only, not the payment. &#x60;AUTHENTICATED_FRICTIONLESS&#x60; and &#x60;AUTHENTICATED_CHALLENGE&#x60; do not mean that the payment succeeded: the charge can still be declined after the authentication. Only a charge in state &#x60;SUCCEEDED&#x60; confirms the payment.
  * @package  GoPay\Payments\Generated
  * @author   OpenAPI Generator team
  * @link     https://openapi-generator.tech

@@ -15,7 +15,7 @@
 /**
  * Payments
  *
- * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference.
+ * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference. The guides start at [api-docs.gopay.com/en/docs/00-overview](https://api-docs.gopay.com/en/docs/00-overview). The endpoint the merchant implements to receive events is described by the [webhooks specification](https://api-docs.gopay.com/spec/en/webhooks.yaml). [llms.txt](https://api-docs.gopay.com/llms.txt) lists the guides and this reference as Markdown, and both specifications as OpenAPI documents, for tools that read them.
  *
  * The version of the OpenAPI document: 4.0
  * Contact: integration@gopay.com
@@ -38,7 +38,7 @@ use \GoPay\Payments\Generated\ObjectSerializer;
  * CustomerOverride Class Doc Comment
  *
  * @category Class
- * @description Customer fields to replace for a single payment. Unlike &#x60;Customer&#x60; no field is required — the recurrence&#39;s stored customer supplies whatever is omitted, merged field by field. Unknown fields are rejected.
+ * @description Customer fields to replace for a single payment. Unlike &#x60;Customer&#x60; no field is required — the recurrence&#39;s stored customer supplies whatever is omitted, merged field by field. A field that is present must not be empty. Unknown fields are rejected.
  * @package  GoPay\Payments\Generated
  * @author   OpenAPI Generator team
  * @link     https://openapi-generator.tech
@@ -338,36 +338,72 @@ class CustomerOverride implements ModelInterface, ArrayAccess, \JsonSerializable
             $invalidProperties[] = "invalid value for 'email', the character length must be smaller than or equal to 128.";
         }
 
-        if (!is_null($this->container['firstName']) && (mb_strlen($this->container['firstName']) > 256)) {
-            $invalidProperties[] = "invalid value for 'firstName', the character length must be smaller than or equal to 256.";
+        if (!is_null($this->container['email']) && (mb_strlen($this->container['email']) < 1)) {
+            $invalidProperties[] = "invalid value for 'email', the character length must be bigger than or equal to 1.";
         }
 
-        if (!is_null($this->container['lastName']) && (mb_strlen($this->container['lastName']) > 256)) {
-            $invalidProperties[] = "invalid value for 'lastName', the character length must be smaller than or equal to 256.";
+        if (!is_null($this->container['firstName']) && (mb_strlen($this->container['firstName']) > 128)) {
+            $invalidProperties[] = "invalid value for 'firstName', the character length must be smaller than or equal to 128.";
+        }
+
+        if (!is_null($this->container['firstName']) && (mb_strlen($this->container['firstName']) < 1)) {
+            $invalidProperties[] = "invalid value for 'firstName', the character length must be bigger than or equal to 1.";
+        }
+
+        if (!is_null($this->container['lastName']) && (mb_strlen($this->container['lastName']) > 128)) {
+            $invalidProperties[] = "invalid value for 'lastName', the character length must be smaller than or equal to 128.";
+        }
+
+        if (!is_null($this->container['lastName']) && (mb_strlen($this->container['lastName']) < 1)) {
+            $invalidProperties[] = "invalid value for 'lastName', the character length must be bigger than or equal to 1.";
         }
 
         if (!is_null($this->container['phoneNumber']) && (mb_strlen($this->container['phoneNumber']) > 128)) {
             $invalidProperties[] = "invalid value for 'phoneNumber', the character length must be smaller than or equal to 128.";
         }
 
+        if (!is_null($this->container['phoneNumber']) && (mb_strlen($this->container['phoneNumber']) < 1)) {
+            $invalidProperties[] = "invalid value for 'phoneNumber', the character length must be bigger than or equal to 1.";
+        }
+
         if (!is_null($this->container['city']) && (mb_strlen($this->container['city']) > 128)) {
             $invalidProperties[] = "invalid value for 'city', the character length must be smaller than or equal to 128.";
+        }
+
+        if (!is_null($this->container['city']) && (mb_strlen($this->container['city']) < 1)) {
+            $invalidProperties[] = "invalid value for 'city', the character length must be bigger than or equal to 1.";
         }
 
         if (!is_null($this->container['street']) && (mb_strlen($this->container['street']) > 128)) {
             $invalidProperties[] = "invalid value for 'street', the character length must be smaller than or equal to 128.";
         }
 
-        if (!is_null($this->container['postalCode']) && (mb_strlen($this->container['postalCode']) > 128)) {
-            $invalidProperties[] = "invalid value for 'postalCode', the character length must be smaller than or equal to 128.";
+        if (!is_null($this->container['street']) && (mb_strlen($this->container['street']) < 1)) {
+            $invalidProperties[] = "invalid value for 'street', the character length must be bigger than or equal to 1.";
         }
 
-        if (!is_null($this->container['countryCode']) && (mb_strlen($this->container['countryCode']) > 128)) {
-            $invalidProperties[] = "invalid value for 'countryCode', the character length must be smaller than or equal to 128.";
+        if (!is_null($this->container['postalCode']) && (mb_strlen($this->container['postalCode']) > 64)) {
+            $invalidProperties[] = "invalid value for 'postalCode', the character length must be smaller than or equal to 64.";
+        }
+
+        if (!is_null($this->container['postalCode']) && (mb_strlen($this->container['postalCode']) < 1)) {
+            $invalidProperties[] = "invalid value for 'postalCode', the character length must be bigger than or equal to 1.";
+        }
+
+        if (!is_null($this->container['countryCode']) && (mb_strlen($this->container['countryCode']) > 3)) {
+            $invalidProperties[] = "invalid value for 'countryCode', the character length must be smaller than or equal to 3.";
+        }
+
+        if (!is_null($this->container['countryCode']) && (mb_strlen($this->container['countryCode']) < 3)) {
+            $invalidProperties[] = "invalid value for 'countryCode', the character length must be bigger than or equal to 3.";
         }
 
         if (!is_null($this->container['customerId']) && (mb_strlen($this->container['customerId']) > 128)) {
             $invalidProperties[] = "invalid value for 'customerId', the character length must be smaller than or equal to 128.";
+        }
+
+        if (!is_null($this->container['customerId']) && (mb_strlen($this->container['customerId']) < 1)) {
+            $invalidProperties[] = "invalid value for 'customerId', the character length must be bigger than or equal to 1.";
         }
 
         return $invalidProperties;
@@ -410,6 +446,9 @@ class CustomerOverride implements ModelInterface, ArrayAccess, \JsonSerializable
         if ((mb_strlen($email) > 128)) {
             throw new \InvalidArgumentException('invalid length for $email when calling CustomerOverride., must be smaller than or equal to 128.');
         }
+        if ((mb_strlen($email) < 1)) {
+            throw new \InvalidArgumentException('invalid length for $email when calling CustomerOverride., must be bigger than or equal to 1.');
+        }
 
         $this->container['email'] = $email;
 
@@ -438,8 +477,11 @@ class CustomerOverride implements ModelInterface, ArrayAccess, \JsonSerializable
         if (is_null($firstName)) {
             throw new \InvalidArgumentException('non-nullable firstName cannot be null');
         }
-        if ((mb_strlen($firstName) > 256)) {
-            throw new \InvalidArgumentException('invalid length for $firstName when calling CustomerOverride., must be smaller than or equal to 256.');
+        if ((mb_strlen($firstName) > 128)) {
+            throw new \InvalidArgumentException('invalid length for $firstName when calling CustomerOverride., must be smaller than or equal to 128.');
+        }
+        if ((mb_strlen($firstName) < 1)) {
+            throw new \InvalidArgumentException('invalid length for $firstName when calling CustomerOverride., must be bigger than or equal to 1.');
         }
 
         $this->container['firstName'] = $firstName;
@@ -469,8 +511,11 @@ class CustomerOverride implements ModelInterface, ArrayAccess, \JsonSerializable
         if (is_null($lastName)) {
             throw new \InvalidArgumentException('non-nullable lastName cannot be null');
         }
-        if ((mb_strlen($lastName) > 256)) {
-            throw new \InvalidArgumentException('invalid length for $lastName when calling CustomerOverride., must be smaller than or equal to 256.');
+        if ((mb_strlen($lastName) > 128)) {
+            throw new \InvalidArgumentException('invalid length for $lastName when calling CustomerOverride., must be smaller than or equal to 128.');
+        }
+        if ((mb_strlen($lastName) < 1)) {
+            throw new \InvalidArgumentException('invalid length for $lastName when calling CustomerOverride., must be bigger than or equal to 1.');
         }
 
         $this->container['lastName'] = $lastName;
@@ -503,6 +548,9 @@ class CustomerOverride implements ModelInterface, ArrayAccess, \JsonSerializable
         if ((mb_strlen($phoneNumber) > 128)) {
             throw new \InvalidArgumentException('invalid length for $phoneNumber when calling CustomerOverride., must be smaller than or equal to 128.');
         }
+        if ((mb_strlen($phoneNumber) < 1)) {
+            throw new \InvalidArgumentException('invalid length for $phoneNumber when calling CustomerOverride., must be bigger than or equal to 1.');
+        }
 
         $this->container['phoneNumber'] = $phoneNumber;
 
@@ -533,6 +581,9 @@ class CustomerOverride implements ModelInterface, ArrayAccess, \JsonSerializable
         }
         if ((mb_strlen($city) > 128)) {
             throw new \InvalidArgumentException('invalid length for $city when calling CustomerOverride., must be smaller than or equal to 128.');
+        }
+        if ((mb_strlen($city) < 1)) {
+            throw new \InvalidArgumentException('invalid length for $city when calling CustomerOverride., must be bigger than or equal to 1.');
         }
 
         $this->container['city'] = $city;
@@ -565,6 +616,9 @@ class CustomerOverride implements ModelInterface, ArrayAccess, \JsonSerializable
         if ((mb_strlen($street) > 128)) {
             throw new \InvalidArgumentException('invalid length for $street when calling CustomerOverride., must be smaller than or equal to 128.');
         }
+        if ((mb_strlen($street) < 1)) {
+            throw new \InvalidArgumentException('invalid length for $street when calling CustomerOverride., must be bigger than or equal to 1.');
+        }
 
         $this->container['street'] = $street;
 
@@ -593,8 +647,11 @@ class CustomerOverride implements ModelInterface, ArrayAccess, \JsonSerializable
         if (is_null($postalCode)) {
             throw new \InvalidArgumentException('non-nullable postalCode cannot be null');
         }
-        if ((mb_strlen($postalCode) > 128)) {
-            throw new \InvalidArgumentException('invalid length for $postalCode when calling CustomerOverride., must be smaller than or equal to 128.');
+        if ((mb_strlen($postalCode) > 64)) {
+            throw new \InvalidArgumentException('invalid length for $postalCode when calling CustomerOverride., must be smaller than or equal to 64.');
+        }
+        if ((mb_strlen($postalCode) < 1)) {
+            throw new \InvalidArgumentException('invalid length for $postalCode when calling CustomerOverride., must be bigger than or equal to 1.');
         }
 
         $this->container['postalCode'] = $postalCode;
@@ -615,7 +672,7 @@ class CustomerOverride implements ModelInterface, ArrayAccess, \JsonSerializable
     /**
      * Sets countryCode
      *
-     * @param string|null $countryCode Customer country code according to [ISO 3166-1 alpha-3](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-3)
+     * @param string|null $countryCode Customer country code according to [ISO 3166-1 alpha-3](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-3). Any other value is rejected with `400`
      *
      * @return self
      */
@@ -624,8 +681,11 @@ class CustomerOverride implements ModelInterface, ArrayAccess, \JsonSerializable
         if (is_null($countryCode)) {
             throw new \InvalidArgumentException('non-nullable countryCode cannot be null');
         }
-        if ((mb_strlen($countryCode) > 128)) {
-            throw new \InvalidArgumentException('invalid length for $countryCode when calling CustomerOverride., must be smaller than or equal to 128.');
+        if ((mb_strlen($countryCode) > 3)) {
+            throw new \InvalidArgumentException('invalid length for $countryCode when calling CustomerOverride., must be smaller than or equal to 3.');
+        }
+        if ((mb_strlen($countryCode) < 3)) {
+            throw new \InvalidArgumentException('invalid length for $countryCode when calling CustomerOverride., must be bigger than or equal to 3.');
         }
 
         $this->container['countryCode'] = $countryCode;
@@ -657,6 +717,9 @@ class CustomerOverride implements ModelInterface, ArrayAccess, \JsonSerializable
         }
         if ((mb_strlen($customerId) > 128)) {
             throw new \InvalidArgumentException('invalid length for $customerId when calling CustomerOverride., must be smaller than or equal to 128.');
+        }
+        if ((mb_strlen($customerId) < 1)) {
+            throw new \InvalidArgumentException('invalid length for $customerId when calling CustomerOverride., must be bigger than or equal to 1.');
         }
 
         $this->container['customerId'] = $customerId;

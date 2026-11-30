@@ -15,7 +15,7 @@
 /**
  * Payments
  *
- * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference.
+ * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference. The guides start at [api-docs.gopay.com/en/docs/00-overview](https://api-docs.gopay.com/en/docs/00-overview). The endpoint the merchant implements to receive events is described by the [webhooks specification](https://api-docs.gopay.com/spec/en/webhooks.yaml). [llms.txt](https://api-docs.gopay.com/llms.txt) lists the guides and this reference as Markdown, and both specifications as OpenAPI documents, for tools that read them.
  *
  * The version of the OpenAPI document: 4.0
  * Contact: integration@gopay.com
@@ -38,7 +38,7 @@ use \GoPay\Payments\Generated\ObjectSerializer;
  * PaymentCallback Class Doc Comment
  *
  * @category Class
- * @description Object holding URLs for callback purposes related to a payment
+ * @description Object holding URLs for callback purposes related to a payment. Each URL is an absolute &#x60;http&#x60; or &#x60;https&#x60; URL of at most 512 characters
  * @package  GoPay\Payments\Generated
  * @author   OpenAPI Generator team
  * @link     https://openapi-generator.tech
@@ -285,9 +285,17 @@ class PaymentCallback implements ModelInterface, ArrayAccess, \JsonSerializable
     {
         $invalidProperties = [];
 
+        if (!is_null($this->container['notificationUrl']) && (mb_strlen($this->container['notificationUrl']) > 512)) {
+            $invalidProperties[] = "invalid value for 'notificationUrl', the character length must be smaller than or equal to 512.";
+        }
+
         if ($this->container['returnUrl'] === null) {
             $invalidProperties[] = "'returnUrl' can't be null";
         }
+        if ((mb_strlen($this->container['returnUrl']) > 512)) {
+            $invalidProperties[] = "invalid value for 'returnUrl', the character length must be smaller than or equal to 512.";
+        }
+
         return $invalidProperties;
     }
 
@@ -316,7 +324,7 @@ class PaymentCallback implements ModelInterface, ArrayAccess, \JsonSerializable
     /**
      * Sets notificationUrl
      *
-     * @param string|null $notificationUrl URL that receives notifications about the payment. Optional: when it is omitted, notifications go to the notification URL configured for the eshop, and an eshop with none configured receives no notification. When present, it must not be empty
+     * @param string|null $notificationUrl URL that receives notifications about the payment. When the payment state changes, GoPay sends it a `GET` request with the payment `id` as a query parameter and an empty body; the merchant's server then reads the payment to learn the new state. Webhook events are not sent here: they go to the notification endpoint configured for the eshop. Optional: when it is omitted, notifications go to the notification URL configured for the eshop, a setting separate from the notification endpoint; an eshop with none configured receives no notification. When present, it must not be empty
      *
      * @return self
      */
@@ -325,6 +333,10 @@ class PaymentCallback implements ModelInterface, ArrayAccess, \JsonSerializable
         if (is_null($notificationUrl)) {
             throw new \InvalidArgumentException('non-nullable notificationUrl cannot be null');
         }
+        if ((mb_strlen($notificationUrl) > 512)) {
+            throw new \InvalidArgumentException('invalid length for $notificationUrl when calling PaymentCallback., must be smaller than or equal to 512.');
+        }
+
         $this->container['notificationUrl'] = $notificationUrl;
 
         return $this;
@@ -352,6 +364,10 @@ class PaymentCallback implements ModelInterface, ArrayAccess, \JsonSerializable
         if (is_null($returnUrl)) {
             throw new \InvalidArgumentException('non-nullable returnUrl cannot be null');
         }
+        if ((mb_strlen($returnUrl) > 512)) {
+            throw new \InvalidArgumentException('invalid length for $returnUrl when calling PaymentCallback., must be smaller than or equal to 512.');
+        }
+
         $this->container['returnUrl'] = $returnUrl;
 
         return $this;

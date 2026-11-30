@@ -15,7 +15,7 @@
 /**
  * Payments
  *
- * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference.
+ * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference. The guides start at [api-docs.gopay.com/en/docs/00-overview](https://api-docs.gopay.com/en/docs/00-overview). The endpoint the merchant implements to receive events is described by the [webhooks specification](https://api-docs.gopay.com/spec/en/webhooks.yaml). [llms.txt](https://api-docs.gopay.com/llms.txt) lists the guides and this reference as Markdown, and both specifications as OpenAPI documents, for tools that read them.
  *
  * The version of the OpenAPI document: 4.0
  * Contact: integration@gopay.com
@@ -61,7 +61,7 @@ class BankAccountInternationalDetails implements ModelInterface, ArrayAccess, \J
       * @var string[]
       */
     protected static $openAPITypes = [
-        'bic' => '\GoPay\Payments\Generated\Model\BankSwift',
+        'bic' => 'string',
         'iban' => 'string',
         'reference' => 'string'
     ];
@@ -292,6 +292,10 @@ class BankAccountInternationalDetails implements ModelInterface, ArrayAccess, \J
     {
         $invalidProperties = [];
 
+        if (!is_null($this->container['bic']) && !preg_match("/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/", $this->container['bic'])) {
+            $invalidProperties[] = "invalid value for 'bic', must be conform to the pattern /^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.";
+        }
+
         return $invalidProperties;
     }
 
@@ -310,7 +314,7 @@ class BankAccountInternationalDetails implements ModelInterface, ArrayAccess, \J
     /**
      * Gets bic
      *
-     * @return \GoPay\Payments\Generated\Model\BankSwift|null
+     * @return string|null
      */
     public function getBic()
     {
@@ -320,7 +324,7 @@ class BankAccountInternationalDetails implements ModelInterface, ArrayAccess, \J
     /**
      * Sets bic
      *
-     * @param \GoPay\Payments\Generated\Model\BankSwift|null $bic BIC (Bank Identifier Code) / SWIFT code of the bank
+     * @param string|null $bic SWIFT/BIC code of the recipient's bank, 8 or 11 characters
      *
      * @return self
      */
@@ -329,6 +333,11 @@ class BankAccountInternationalDetails implements ModelInterface, ArrayAccess, \J
         if (is_null($bic)) {
             throw new \InvalidArgumentException('non-nullable bic cannot be null');
         }
+
+        if ((!preg_match("/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/", ObjectSerializer::toString($bic)))) {
+            throw new \InvalidArgumentException("invalid value for \$bic when calling BankAccountInternationalDetails., must conform to the pattern /^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.");
+        }
+
         $this->container['bic'] = $bic;
 
         return $this;

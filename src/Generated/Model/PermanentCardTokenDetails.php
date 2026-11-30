@@ -15,7 +15,7 @@
 /**
  * Payments
  *
- * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference.
+ * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference. The guides start at [api-docs.gopay.com/en/docs/00-overview](https://api-docs.gopay.com/en/docs/00-overview). The endpoint the merchant implements to receive events is described by the [webhooks specification](https://api-docs.gopay.com/spec/en/webhooks.yaml). [llms.txt](https://api-docs.gopay.com/llms.txt) lists the guides and this reference as Markdown, and both specifications as OpenAPI documents, for tools that read them.
  *
  * The version of the OpenAPI document: 4.0
  * Contact: integration@gopay.com
@@ -374,8 +374,8 @@ class PermanentCardTokenDetails implements ModelInterface, ArrayAccess, \JsonSer
         if ($this->container['expirationMonth'] === null) {
             $invalidProperties[] = "'expirationMonth' can't be null";
         }
-        if (!preg_match("/^(?:0[0-9]|1[0-2])$/", $this->container['expirationMonth'])) {
-            $invalidProperties[] = "invalid value for 'expirationMonth', must be conform to the pattern /^(?:0[0-9]|1[0-2])$/.";
+        if (!preg_match("/^(?:0[1-9]|1[0-2])$/", $this->container['expirationMonth'])) {
+            $invalidProperties[] = "invalid value for 'expirationMonth', must be conform to the pattern /^(?:0[1-9]|1[0-2])$/.";
         }
 
         if ($this->container['expirationYear'] === null) {
@@ -396,9 +396,6 @@ class PermanentCardTokenDetails implements ModelInterface, ArrayAccess, \JsonSer
         }
         if ($this->container['token'] === null) {
             $invalidProperties[] = "'token' can't be null";
-        }
-        if ($this->container['cardArtUrl'] === null) {
-            $invalidProperties[] = "'cardArtUrl' can't be null";
         }
         return $invalidProperties;
     }
@@ -519,8 +516,8 @@ class PermanentCardTokenDetails implements ModelInterface, ArrayAccess, \JsonSer
             throw new \InvalidArgumentException('non-nullable expirationMonth cannot be null');
         }
 
-        if ((!preg_match("/^(?:0[0-9]|1[0-2])$/", ObjectSerializer::toString($expirationMonth)))) {
-            throw new \InvalidArgumentException("invalid value for \$expirationMonth when calling PermanentCardTokenDetails., must conform to the pattern /^(?:0[0-9]|1[0-2])$/.");
+        if ((!preg_match("/^(?:0[1-9]|1[0-2])$/", ObjectSerializer::toString($expirationMonth)))) {
+            throw new \InvalidArgumentException("invalid value for \$expirationMonth when calling PermanentCardTokenDetails., must conform to the pattern /^(?:0[1-9]|1[0-2])$/.");
         }
 
         $this->container['expirationMonth'] = $expirationMonth;
@@ -671,7 +668,7 @@ class PermanentCardTokenDetails implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Gets cardArtUrl
      *
-     * @return string
+     * @return string|null
      */
     public function getCardArtUrl()
     {
@@ -681,7 +678,7 @@ class PermanentCardTokenDetails implements ModelInterface, ArrayAccess, \JsonSer
     /**
      * Sets cardArtUrl
      *
-     * @param string $cardArtUrl URL of the card art image provided by the issuing bank
+     * @param string|null $cardArtUrl URL of the card art image provided by the issuing bank. Absent when the bank provides none
      *
      * @return self
      */

@@ -15,7 +15,7 @@
 /**
  * Payments
  *
- * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference.
+ * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference. The guides start at [api-docs.gopay.com/en/docs/00-overview](https://api-docs.gopay.com/en/docs/00-overview). The endpoint the merchant implements to receive events is described by the [webhooks specification](https://api-docs.gopay.com/spec/en/webhooks.yaml). [llms.txt](https://api-docs.gopay.com/llms.txt) lists the guides and this reference as Markdown, and both specifications as OpenAPI documents, for tools that read them.
  *
  * The version of the OpenAPI document: 4.0
  * Contact: integration@gopay.com
@@ -316,8 +316,8 @@ class PaymentCardChargeDetails implements ModelInterface, ArrayAccess, \JsonSeri
         if ($this->container['inputType'] === null) {
             $invalidProperties[] = "'inputType' can't be null";
         }
-        if (!is_null($this->container['expirationMonth']) && !preg_match("/^(?:0[0-9]|1[0-2])$/", $this->container['expirationMonth'])) {
-            $invalidProperties[] = "invalid value for 'expirationMonth', must be conform to the pattern /^(?:0[0-9]|1[0-2])$/.";
+        if (!is_null($this->container['expirationMonth']) && !preg_match("/^(?:0[1-9]|1[0-2])$/", $this->container['expirationMonth'])) {
+            $invalidProperties[] = "invalid value for 'expirationMonth', must be conform to the pattern /^(?:0[1-9]|1[0-2])$/.";
         }
 
         if (!is_null($this->container['expirationYear']) && !preg_match("/^[0-9]{2}$/", $this->container['expirationYear'])) {
@@ -416,8 +416,8 @@ class PaymentCardChargeDetails implements ModelInterface, ArrayAccess, \JsonSeri
             throw new \InvalidArgumentException('non-nullable expirationMonth cannot be null');
         }
 
-        if ((!preg_match("/^(?:0[0-9]|1[0-2])$/", ObjectSerializer::toString($expirationMonth)))) {
-            throw new \InvalidArgumentException("invalid value for \$expirationMonth when calling PaymentCardChargeDetails., must conform to the pattern /^(?:0[0-9]|1[0-2])$/.");
+        if ((!preg_match("/^(?:0[1-9]|1[0-2])$/", ObjectSerializer::toString($expirationMonth)))) {
+            throw new \InvalidArgumentException("invalid value for \$expirationMonth when calling PaymentCardChargeDetails., must conform to the pattern /^(?:0[1-9]|1[0-2])$/.");
         }
 
         $this->container['expirationMonth'] = $expirationMonth;

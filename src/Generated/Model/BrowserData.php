@@ -15,7 +15,7 @@
 /**
  * Payments
  *
- * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference.
+ * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference. The guides start at [api-docs.gopay.com/en/docs/00-overview](https://api-docs.gopay.com/en/docs/00-overview). The endpoint the merchant implements to receive events is described by the [webhooks specification](https://api-docs.gopay.com/spec/en/webhooks.yaml). [llms.txt](https://api-docs.gopay.com/llms.txt) lists the guides and this reference as Markdown, and both specifications as OpenAPI documents, for tools that read them.
  *
  * The version of the OpenAPI document: 4.0
  * Contact: integration@gopay.com
@@ -343,12 +343,24 @@ class BrowserData implements ModelInterface, ArrayAccess, \JsonSerializable
         if ($this->container['screenWidth'] === null) {
             $invalidProperties[] = "'screenWidth' can't be null";
         }
+        if (($this->container['screenWidth'] < 0)) {
+            $invalidProperties[] = "invalid value for 'screenWidth', must be bigger than or equal to 0.";
+        }
+
         if ($this->container['screenHeight'] === null) {
             $invalidProperties[] = "'screenHeight' can't be null";
         }
+        if (($this->container['screenHeight'] < 0)) {
+            $invalidProperties[] = "invalid value for 'screenHeight', must be bigger than or equal to 0.";
+        }
+
         if ($this->container['colorDepth'] === null) {
             $invalidProperties[] = "'colorDepth' can't be null";
         }
+        if (($this->container['colorDepth'] < 0)) {
+            $invalidProperties[] = "invalid value for 'colorDepth', must be bigger than or equal to 0.";
+        }
+
         if ($this->container['userAgent'] === null) {
             $invalidProperties[] = "'userAgent' can't be null";
         }
@@ -456,6 +468,11 @@ class BrowserData implements ModelInterface, ArrayAccess, \JsonSerializable
         if (is_null($screenWidth)) {
             throw new \InvalidArgumentException('non-nullable screenWidth cannot be null');
         }
+
+        if (($screenWidth < 0)) {
+            throw new \InvalidArgumentException('invalid value for $screenWidth when calling BrowserData., must be bigger than or equal to 0.');
+        }
+
         $this->container['screenWidth'] = $screenWidth;
 
         return $this;
@@ -483,6 +500,11 @@ class BrowserData implements ModelInterface, ArrayAccess, \JsonSerializable
         if (is_null($screenHeight)) {
             throw new \InvalidArgumentException('non-nullable screenHeight cannot be null');
         }
+
+        if (($screenHeight < 0)) {
+            throw new \InvalidArgumentException('invalid value for $screenHeight when calling BrowserData., must be bigger than or equal to 0.');
+        }
+
         $this->container['screenHeight'] = $screenHeight;
 
         return $this;
@@ -510,6 +532,11 @@ class BrowserData implements ModelInterface, ArrayAccess, \JsonSerializable
         if (is_null($colorDepth)) {
             throw new \InvalidArgumentException('non-nullable colorDepth cannot be null');
         }
+
+        if (($colorDepth < 0)) {
+            throw new \InvalidArgumentException('invalid value for $colorDepth when calling BrowserData., must be bigger than or equal to 0.');
+        }
+
         $this->container['colorDepth'] = $colorDepth;
 
         return $this;

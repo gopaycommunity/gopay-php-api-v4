@@ -15,7 +15,7 @@
 /**
  * Payments
  *
- * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference.
+ * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference. The guides start at [api-docs.gopay.com/en/docs/00-overview](https://api-docs.gopay.com/en/docs/00-overview). The endpoint the merchant implements to receive events is described by the [webhooks specification](https://api-docs.gopay.com/spec/en/webhooks.yaml). [llms.txt](https://api-docs.gopay.com/llms.txt) lists the guides and this reference as Markdown, and both specifications as OpenAPI documents, for tools that read them.
  *
  * The version of the OpenAPI document: 4.0
  * Contact: integration@gopay.com
@@ -388,7 +388,7 @@ class RecurrenceCreateOnDemand implements ModelInterface, ArrayAccess, \JsonSeri
     /**
      * Sets recurrenceDateTo
      *
-     * @param \DateTime $recurrenceDateTo Last day on which the recurrence may create a payment, as yyyy-MM-dd
+     * @param \DateTime $recurrenceDateTo First day on which the recurrence no longer creates a payment, as yyyy-MM-dd. Payments can be created up to the day before. It must be later than today and earlier than 2100-12-31, otherwise the request fails with `400`
      *
      * @return self
      */

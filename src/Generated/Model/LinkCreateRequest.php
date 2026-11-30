@@ -15,7 +15,7 @@
 /**
  * Payments
  *
- * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference.
+ * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference. The guides start at [api-docs.gopay.com/en/docs/00-overview](https://api-docs.gopay.com/en/docs/00-overview). The endpoint the merchant implements to receive events is described by the [webhooks specification](https://api-docs.gopay.com/spec/en/webhooks.yaml). [llms.txt](https://api-docs.gopay.com/llms.txt) lists the guides and this reference as Markdown, and both specifications as OpenAPI documents, for tools that read them.
  *
  * The version of the OpenAPI document: 4.0
  * Contact: integration@gopay.com
@@ -295,6 +295,10 @@ class LinkCreateRequest implements ModelInterface, ArrayAccess, \JsonSerializabl
         if ($this->container['payment'] === null) {
             $invalidProperties[] = "'payment' can't be null";
         }
+        if (!is_null($this->container['expiresIn']) && ($this->container['expiresIn'] > 3155760000)) {
+            $invalidProperties[] = "invalid value for 'expiresIn', must be smaller than or equal to 3155760000.";
+        }
+
         if (!is_null($this->container['expiresIn']) && ($this->container['expiresIn'] < 1)) {
             $invalidProperties[] = "invalid value for 'expiresIn', must be bigger than or equal to 1.";
         }
@@ -364,6 +368,9 @@ class LinkCreateRequest implements ModelInterface, ArrayAccess, \JsonSerializabl
             throw new \InvalidArgumentException('non-nullable expiresIn cannot be null');
         }
 
+        if (($expiresIn > 3155760000)) {
+            throw new \InvalidArgumentException('invalid value for $expiresIn when calling LinkCreateRequest., must be smaller than or equal to 3155760000.');
+        }
         if (($expiresIn < 1)) {
             throw new \InvalidArgumentException('invalid value for $expiresIn when calling LinkCreateRequest., must be bigger than or equal to 1.');
         }

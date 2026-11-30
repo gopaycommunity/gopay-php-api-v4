@@ -15,7 +15,7 @@
 /**
  * Payments
  *
- * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference.
+ * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference. The guides start at [api-docs.gopay.com/en/docs/00-overview](https://api-docs.gopay.com/en/docs/00-overview). The endpoint the merchant implements to receive events is described by the [webhooks specification](https://api-docs.gopay.com/spec/en/webhooks.yaml). [llms.txt](https://api-docs.gopay.com/llms.txt) lists the guides and this reference as Markdown, and both specifications as OpenAPI documents, for tools that read them.
  *
  * The version of the OpenAPI document: 4.0
  * Contact: integration@gopay.com
@@ -38,7 +38,7 @@ use \GoPay\Payments\Generated\ObjectSerializer;
  * PaymentInstanceOverride Class Doc Comment
  *
  * @category Class
- * @description Fields that replace the recurrence&#39;s stored payment template for a single payment. Omitted fields keep the stored value; &#x60;customer&#x60; is merged field by field rather than replaced. Unknown fields are rejected.
+ * @description Fields that replace the recurrence&#39;s stored payment template for a single payment. Omitted fields keep the stored value; &#x60;customer&#x60; and &#x60;callback&#x60; are merged field by field rather than replaced. A string that is present must not be empty. Unknown fields are rejected.
  * @package  GoPay\Payments\Generated
  * @author   OpenAPI Generator team
  * @link     https://openapi-generator.tech
@@ -66,7 +66,7 @@ class PaymentInstanceOverride implements ModelInterface, ArrayAccess, \JsonSeria
         'orderDescription' => 'string',
         'additionalParams' => '\GoPay\Payments\Generated\Model\AdditionalParam[]',
         'customer' => '\GoPay\Payments\Generated\Model\CustomerOverride',
-        'callback' => '\GoPay\Payments\Generated\Model\PaymentCallback'
+        'callback' => '\GoPay\Payments\Generated\Model\CallbackOverride'
     ];
 
     /**
@@ -321,6 +321,18 @@ class PaymentInstanceOverride implements ModelInterface, ArrayAccess, \JsonSeria
             $invalidProperties[] = "invalid value for 'orderNumber', the character length must be smaller than or equal to 128.";
         }
 
+        if (!is_null($this->container['orderNumber']) && (mb_strlen($this->container['orderNumber']) < 1)) {
+            $invalidProperties[] = "invalid value for 'orderNumber', the character length must be bigger than or equal to 1.";
+        }
+
+        if (!is_null($this->container['orderDescription']) && (mb_strlen($this->container['orderDescription']) > 256)) {
+            $invalidProperties[] = "invalid value for 'orderDescription', the character length must be smaller than or equal to 256.";
+        }
+
+        if (!is_null($this->container['orderDescription']) && (mb_strlen($this->container['orderDescription']) < 1)) {
+            $invalidProperties[] = "invalid value for 'orderDescription', the character length must be bigger than or equal to 1.";
+        }
+
         if (!is_null($this->container['additionalParams']) && (count($this->container['additionalParams']) > 4)) {
             $invalidProperties[] = "invalid value for 'additionalParams', number of items must be less than or equal to 4.";
         }
@@ -397,6 +409,9 @@ class PaymentInstanceOverride implements ModelInterface, ArrayAccess, \JsonSeria
         if ((mb_strlen($orderNumber) > 128)) {
             throw new \InvalidArgumentException('invalid length for $orderNumber when calling PaymentInstanceOverride., must be smaller than or equal to 128.');
         }
+        if ((mb_strlen($orderNumber) < 1)) {
+            throw new \InvalidArgumentException('invalid length for $orderNumber when calling PaymentInstanceOverride., must be bigger than or equal to 1.');
+        }
 
         $this->container['orderNumber'] = $orderNumber;
 
@@ -425,6 +440,13 @@ class PaymentInstanceOverride implements ModelInterface, ArrayAccess, \JsonSeria
         if (is_null($orderDescription)) {
             throw new \InvalidArgumentException('non-nullable orderDescription cannot be null');
         }
+        if ((mb_strlen($orderDescription) > 256)) {
+            throw new \InvalidArgumentException('invalid length for $orderDescription when calling PaymentInstanceOverride., must be smaller than or equal to 256.');
+        }
+        if ((mb_strlen($orderDescription) < 1)) {
+            throw new \InvalidArgumentException('invalid length for $orderDescription when calling PaymentInstanceOverride., must be bigger than or equal to 1.');
+        }
+
         $this->container['orderDescription'] = $orderDescription;
 
         return $this;
@@ -443,7 +465,7 @@ class PaymentInstanceOverride implements ModelInterface, ArrayAccess, \JsonSeria
     /**
      * Sets additionalParams
      *
-     * @param \GoPay\Payments\Generated\Model\AdditionalParam[]|null $additionalParams Additional parameters for the payment
+     * @param \GoPay\Payments\Generated\Model\AdditionalParam[]|null $additionalParams Additional parameters for the payment. A non-empty array replaces the stored parameters; an empty one keeps them
      *
      * @return self
      */
@@ -491,7 +513,7 @@ class PaymentInstanceOverride implements ModelInterface, ArrayAccess, \JsonSeria
     /**
      * Gets callback
      *
-     * @return \GoPay\Payments\Generated\Model\PaymentCallback|null
+     * @return \GoPay\Payments\Generated\Model\CallbackOverride|null
      */
     public function getCallback()
     {
@@ -501,7 +523,7 @@ class PaymentInstanceOverride implements ModelInterface, ArrayAccess, \JsonSeria
     /**
      * Sets callback
      *
-     * @param \GoPay\Payments\Generated\Model\PaymentCallback|null $callback URLs for the return redirect and the notifications
+     * @param \GoPay\Payments\Generated\Model\CallbackOverride|null $callback Callback URLs to replace; omitted ones keep the stored value
      *
      * @return self
      */

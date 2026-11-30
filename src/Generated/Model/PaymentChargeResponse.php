@@ -15,7 +15,7 @@
 /**
  * Payments
  *
- * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference.
+ * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference. The guides start at [api-docs.gopay.com/en/docs/00-overview](https://api-docs.gopay.com/en/docs/00-overview). The endpoint the merchant implements to receive events is described by the [webhooks specification](https://api-docs.gopay.com/spec/en/webhooks.yaml). [llms.txt](https://api-docs.gopay.com/llms.txt) lists the guides and this reference as Markdown, and both specifications as OpenAPI documents, for tools that read them.
  *
  * The version of the OpenAPI document: 4.0
  * Contact: integration@gopay.com
@@ -38,7 +38,7 @@ use \GoPay\Payments\Generated\ObjectSerializer;
  * PaymentChargeResponse Class Doc Comment
  *
  * @category Class
- * @description The charge started by &#x60;POST /payments/{payment_id}/charge&#x60;: its state, the instrument used, and any step the customer must complete.
+ * @description The charge started by &#x60;POST /payments/{payment_id}/charge&#x60;: its state, the instrument used, any step the customer must complete and, for a failed charge, the reason.
  * @package  GoPay\Payments\Generated
  * @author   OpenAPI Generator team
  * @link     https://openapi-generator.tech
@@ -64,7 +64,8 @@ class PaymentChargeResponse implements ModelInterface, ArrayAccess, \JsonSeriali
         'id' => 'string',
         'state' => '\GoPay\Payments\Generated\Model\ChargeState',
         'paymentInstrument' => '\GoPay\Payments\Generated\Model\PaymentInstrumentData',
-        'action' => '\GoPay\Payments\Generated\Model\PaymentChargeAction'
+        'action' => '\GoPay\Payments\Generated\Model\PaymentChargeAction',
+        'failReason' => 'string'
     ];
 
     /**
@@ -78,7 +79,8 @@ class PaymentChargeResponse implements ModelInterface, ArrayAccess, \JsonSeriali
         'id' => null,
         'state' => null,
         'paymentInstrument' => null,
-        'action' => null
+        'action' => null,
+        'failReason' => null
     ];
 
     /**
@@ -90,7 +92,8 @@ class PaymentChargeResponse implements ModelInterface, ArrayAccess, \JsonSeriali
         'id' => false,
         'state' => false,
         'paymentInstrument' => false,
-        'action' => false
+        'action' => false,
+        'failReason' => false
     ];
 
     /**
@@ -182,7 +185,8 @@ class PaymentChargeResponse implements ModelInterface, ArrayAccess, \JsonSeriali
         'id' => 'id',
         'state' => 'state',
         'paymentInstrument' => 'payment_instrument',
-        'action' => 'action'
+        'action' => 'action',
+        'failReason' => 'fail_reason'
     ];
 
     /**
@@ -194,7 +198,8 @@ class PaymentChargeResponse implements ModelInterface, ArrayAccess, \JsonSeriali
         'id' => 'setId',
         'state' => 'setState',
         'paymentInstrument' => 'setPaymentInstrument',
-        'action' => 'setAction'
+        'action' => 'setAction',
+        'failReason' => 'setFailReason'
     ];
 
     /**
@@ -206,7 +211,8 @@ class PaymentChargeResponse implements ModelInterface, ArrayAccess, \JsonSeriali
         'id' => 'getId',
         'state' => 'getState',
         'paymentInstrument' => 'getPaymentInstrument',
-        'action' => 'getAction'
+        'action' => 'getAction',
+        'failReason' => 'getFailReason'
     ];
 
     /**
@@ -270,6 +276,7 @@ class PaymentChargeResponse implements ModelInterface, ArrayAccess, \JsonSeriali
         $this->setIfExists('state', $data ?? [], null);
         $this->setIfExists('paymentInstrument', $data ?? [], null);
         $this->setIfExists('action', $data ?? [], null);
+        $this->setIfExists('failReason', $data ?? [], null);
     }
 
     /**
@@ -427,6 +434,33 @@ class PaymentChargeResponse implements ModelInterface, ArrayAccess, \JsonSeriali
             throw new \InvalidArgumentException('non-nullable action cannot be null');
         }
         $this->container['action'] = $action;
+
+        return $this;
+    }
+
+    /**
+     * Gets failReason
+     *
+     * @return string|null
+     */
+    public function getFailReason()
+    {
+        return $this->container['failReason'];
+    }
+
+    /**
+     * Sets failReason
+     *
+     * @param string|null $failReason Reason for the charge's failure. Only present when state is `FAILED`
+     *
+     * @return self
+     */
+    public function setFailReason($failReason)
+    {
+        if (is_null($failReason)) {
+            throw new \InvalidArgumentException('non-nullable failReason cannot be null');
+        }
+        $this->container['failReason'] = $failReason;
 
         return $this;
     }

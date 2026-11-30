@@ -15,7 +15,7 @@
 /**
  * Payments
  *
- * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference.
+ * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference. The guides start at [api-docs.gopay.com/en/docs/00-overview](https://api-docs.gopay.com/en/docs/00-overview). The endpoint the merchant implements to receive events is described by the [webhooks specification](https://api-docs.gopay.com/spec/en/webhooks.yaml). [llms.txt](https://api-docs.gopay.com/llms.txt) lists the guides and this reference as Markdown, and both specifications as OpenAPI documents, for tools that read them.
  *
  * The version of the OpenAPI document: 4.0
  * Contact: integration@gopay.com
@@ -500,7 +500,7 @@ class PaymentFromLinkRequest implements ModelInterface, ArrayAccess, \JsonSerial
     /**
      * Sets additionalParams
      *
-     * @param \GoPay\Payments\Generated\Model\AdditionalParam[]|null $additionalParams Additional parameters for the payment. Each `name` must not contain `=`, and `name` and `value` together may not exceed 511 characters
+     * @param \GoPay\Payments\Generated\Model\AdditionalParam[]|null $additionalParams Additional parameters for the payment. Each `name` must not contain `=`
      *
      * @return self
      */
@@ -558,7 +558,7 @@ class PaymentFromLinkRequest implements ModelInterface, ArrayAccess, \JsonSerial
     /**
      * Sets callback
      *
-     * @param \GoPay\Payments\Generated\Model\PaymentCallback $callback URLs for the return redirect and the notifications. `return_url` is required, `notification_url` is optional. Each must be http or https and at most 512 characters long
+     * @param \GoPay\Payments\Generated\Model\PaymentCallback $callback URLs for the return redirect and the notifications. `return_url` is required, `notification_url` is optional
      *
      * @return self
      */

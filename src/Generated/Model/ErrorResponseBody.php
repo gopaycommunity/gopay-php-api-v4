@@ -15,7 +15,7 @@
 /**
  * Payments
  *
- * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference.
+ * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference. The guides start at [api-docs.gopay.com/en/docs/00-overview](https://api-docs.gopay.com/en/docs/00-overview). The endpoint the merchant implements to receive events is described by the [webhooks specification](https://api-docs.gopay.com/spec/en/webhooks.yaml). [llms.txt](https://api-docs.gopay.com/llms.txt) lists the guides and this reference as Markdown, and both specifications as OpenAPI documents, for tools that read them.
  *
  * The version of the OpenAPI document: 4.0
  * Contact: integration@gopay.com
@@ -38,7 +38,7 @@ use \GoPay\Payments\Generated\ObjectSerializer;
  * ErrorResponseBody Class Doc Comment
  *
  * @category Class
- * @description Standard error response body returned for all API error responses. Contains the HTTP status code, error type, a human-readable message, and additional diagnostic details.
+ * @description Standard error response body returned for all API error responses. Contains the HTTP status code, error type, a human-readable message and, where there is more to say, further detail.
  * @package  GoPay\Payments\Generated
  * @author   OpenAPI Generator team
  * @link     https://openapi-generator.tech
@@ -322,9 +322,6 @@ class ErrorResponseBody implements ModelInterface, ArrayAccess, \JsonSerializabl
         if ($this->container['message'] === null) {
             $invalidProperties[] = "'message' can't be null";
         }
-        if ($this->container['detail'] === null) {
-            $invalidProperties[] = "'detail' can't be null";
-        }
         if ($this->container['path'] === null) {
             $invalidProperties[] = "'path' can't be null";
         }
@@ -430,7 +427,7 @@ class ErrorResponseBody implements ModelInterface, ArrayAccess, \JsonSerializabl
     /**
      * Gets detail
      *
-     * @return string
+     * @return string|null
      */
     public function getDetail()
     {
@@ -440,7 +437,7 @@ class ErrorResponseBody implements ModelInterface, ArrayAccess, \JsonSerializabl
     /**
      * Sets detail
      *
-     * @param string $detail Detailed error description
+     * @param string|null $detail Further detail on the failure, such as the fields that failed validation. Present only when GoPay has more to add than `message`, mostly on `400`
      *
      * @return self
      */

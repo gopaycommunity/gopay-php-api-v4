@@ -15,7 +15,7 @@
 /**
  * Payments
  *
- * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference.
+ * REST API for creating and managing GoPay payments: creating a payment, charging it with a payment instrument, following it through to a terminal outcome, and managing saved card tokens. The long-form integration guides are published alongside this reference. The guides start at [api-docs.gopay.com/en/docs/00-overview](https://api-docs.gopay.com/en/docs/00-overview). The endpoint the merchant implements to receive events is described by the [webhooks specification](https://api-docs.gopay.com/spec/en/webhooks.yaml). [llms.txt](https://api-docs.gopay.com/llms.txt) lists the guides and this reference as Markdown, and both specifications as OpenAPI documents, for tools that read them.
  *
  * The version of the OpenAPI document: 4.0
  * Contact: integration@gopay.com
@@ -256,19 +256,6 @@ class GooglePayInput implements ModelInterface, ArrayAccess, \JsonSerializable
         return self::$openAPIModelName;
     }
 
-    public const INPUT_TYPE_GOOGLE_PAY = 'GOOGLE_PAY';
-
-    /**
-     * Gets allowable values of the enum
-     *
-     * @return string[]
-     */
-    public function getInputTypeAllowableValues()
-    {
-        return [
-            self::INPUT_TYPE_GOOGLE_PAY,
-        ];
-    }
 
     /**
      * Associative array for storing property values
@@ -319,15 +306,18 @@ class GooglePayInput implements ModelInterface, ArrayAccess, \JsonSerializable
     {
         $invalidProperties = [];
 
-        $allowedValues = $this->getInputTypeAllowableValues();
-        if (!is_null($this->container['inputType']) && !in_array($this->container['inputType'], $allowedValues, true)) {
-            $invalidProperties[] = sprintf(
-                "invalid value '%s' for 'inputType', must be one of '%s'",
-                $this->container['inputType'],
-                implode("', '", $allowedValues)
-            );
+        if ($this->container['inputType'] === null) {
+            $invalidProperties[] = "'inputType' can't be null";
         }
-
+        if ($this->container['protocolVersion'] === null) {
+            $invalidProperties[] = "'protocolVersion' can't be null";
+        }
+        if ($this->container['signature'] === null) {
+            $invalidProperties[] = "'signature' can't be null";
+        }
+        if ($this->container['signedMessage'] === null) {
+            $invalidProperties[] = "'signedMessage' can't be null";
+        }
         return $invalidProperties;
     }
 
@@ -346,7 +336,7 @@ class GooglePayInput implements ModelInterface, ArrayAccess, \JsonSerializable
     /**
      * Gets inputType
      *
-     * @return string|null
+     * @return string
      */
     public function getInputType()
     {
@@ -356,7 +346,7 @@ class GooglePayInput implements ModelInterface, ArrayAccess, \JsonSerializable
     /**
      * Sets inputType
      *
-     * @param string|null $inputType Always `GOOGLE_PAY`
+     * @param string $inputType Always `GOOGLE_PAY`
      *
      * @return self
      */
@@ -364,16 +354,6 @@ class GooglePayInput implements ModelInterface, ArrayAccess, \JsonSerializable
     {
         if (is_null($inputType)) {
             throw new \InvalidArgumentException('non-nullable inputType cannot be null');
-        }
-        $allowedValues = $this->getInputTypeAllowableValues();
-        if (!in_array($inputType, $allowedValues, true)) {
-            throw new \InvalidArgumentException(
-                sprintf(
-                    "Invalid value '%s' for 'inputType', must be one of '%s'",
-                    $inputType,
-                    implode("', '", $allowedValues)
-                )
-            );
         }
         $this->container['inputType'] = $inputType;
 
@@ -383,7 +363,7 @@ class GooglePayInput implements ModelInterface, ArrayAccess, \JsonSerializable
     /**
      * Gets protocolVersion
      *
-     * @return string|null
+     * @return string
      */
     public function getProtocolVersion()
     {
@@ -393,7 +373,7 @@ class GooglePayInput implements ModelInterface, ArrayAccess, \JsonSerializable
     /**
      * Sets protocolVersion
      *
-     * @param string|null $protocolVersion Version of the Google Pay API protocol used to encrypt the payment data
+     * @param string $protocolVersion Version of the Google Pay API protocol used to encrypt the payment data
      *
      * @return self
      */
@@ -410,7 +390,7 @@ class GooglePayInput implements ModelInterface, ArrayAccess, \JsonSerializable
     /**
      * Gets signature
      *
-     * @return string|null
+     * @return string
      */
     public function getSignature()
     {
@@ -420,7 +400,7 @@ class GooglePayInput implements ModelInterface, ArrayAccess, \JsonSerializable
     /**
      * Sets signature
      *
-     * @param string|null $signature Digital signature of the payment data
+     * @param string $signature Digital signature of the payment data
      *
      * @return self
      */
@@ -464,7 +444,7 @@ class GooglePayInput implements ModelInterface, ArrayAccess, \JsonSerializable
     /**
      * Gets signedMessage
      *
-     * @return string|null
+     * @return string
      */
     public function getSignedMessage()
     {
@@ -474,7 +454,7 @@ class GooglePayInput implements ModelInterface, ArrayAccess, \JsonSerializable
     /**
      * Sets signedMessage
      *
-     * @param string|null $signedMessage JSON-encoded string containing the encrypted payment data
+     * @param string $signedMessage JSON-encoded string containing the encrypted payment data
      *
      * @return self
      */
