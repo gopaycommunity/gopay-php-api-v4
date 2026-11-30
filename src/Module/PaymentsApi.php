@@ -14,7 +14,6 @@ use GoPay\Payments\Generated\Model\PaymentChargeStatusResponse;
 use GoPay\Payments\Generated\Model\PaymentDetails;
 use GoPay\Payments\Generated\Model\QRPaymentDetails;
 use GoPay\Payments\Http\HttpClient;
-use GoPay\Payments\Http\RequestOptions;
 
 /**
  * Payments module — create, charge, and inspect payments.
@@ -142,70 +141,6 @@ final class PaymentsApi
         $pid = $this->requirePathSegment($paymentId, 'paymentId');
 
         return $this->client->get("/payments/{$pid}/charge", PaymentChargeStatusResponse::class);
-    }
-
-    /**
-     * Retrieve Google Pay configuration for this payment.
-     * Returns a pre-filled paymentDataRequest ready for loadPaymentData().
-     *
-     * GET /payments/{payment_id}/google-pay/info
-     *
-     * @throws GoPaySdkException
-     * @throws GoPayHttpException
-     *
-     * @return array<string, mixed>
-     */
-    public function getGooglePayInfo(string $paymentId): array
-    {
-        $pid = $this->requirePathSegment($paymentId, 'paymentId');
-
-        return $this->client->getArray("/payments/{$pid}/google-pay/info");
-    }
-
-    /**
-     * Retrieve Apple Pay configuration for this payment.
-     * Returns applepayVersion and applePayPaymentRequest for ApplePaySession construction.
-     *
-     * GET /payments/{payment_id}/apple-pay/info
-     *
-     * @throws GoPaySdkException
-     * @throws GoPayHttpException
-     *
-     * @return array<string, mixed>
-     */
-    public function getApplePayInfo(string $paymentId): array
-    {
-        $pid = $this->requirePathSegment($paymentId, 'paymentId');
-
-        return $this->client->getArray("/payments/{$pid}/apple-pay/info");
-    }
-
-    /**
-     * Validate the Apple Pay merchant during a web payment session (server-side).
-     *
-     * Forward the browser's validationURL to this method and pass the response
-     * back to ApplePaySession.completeMerchantValidation().
-     *
-     * POST /payments/{payment_id}/apple-pay/validate
-     *
-     * @param array<string, mixed>|null $body Usually {validationUrl: "…"} from the browser.
-     * @param string|null $origin Merchant HTTPS origin sent to Apple during validation.
-     *
-     * @throws GoPaySdkException
-     * @throws GoPayHttpException
-     *
-     * @return array<string, mixed>
-     */
-    public function validateApplePayMerchant(
-        string $paymentId,
-        ?array $body = null,
-        ?string $origin = null,
-    ): array {
-        $pid = $this->requirePathSegment($paymentId, 'paymentId');
-
-        $options = $origin !== null ? new RequestOptions(headers: ['Origin' => $origin]) : null;
-
-        return $this->client->postArray("/payments/{$pid}/apple-pay/validate", $body, $options);
     }
 
     /**

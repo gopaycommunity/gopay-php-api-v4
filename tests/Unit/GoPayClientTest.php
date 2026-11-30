@@ -6,6 +6,8 @@ namespace GoPay\Payments\Tests\Unit;
 
 use GoPay\Payments\Config;
 use GoPay\Payments\Environment;
+use GoPay\Payments\Exception\ErrorCode;
+use GoPay\Payments\Exception\GoPaySdkException;
 use GoPay\Payments\Generated\Model\LinkDetails;
 use GoPay\Payments\Generated\Model\LinkStopReason;
 use GoPay\Payments\Generated\Model\PaymentChargeResponse;
@@ -67,6 +69,23 @@ final class GoPayClientTest extends TestCase
         $this->assertSame('client_id', $keys['client_id']);
     }
 
+    #[Test]
+    public function shareableKeyDoesNotAuthenticateRequests(): void
+    {
+        $this->sdk->logout();
+        $this->sdk->setShareableKey('sk_test');
+        $sentBefore = \count($this->mockClient->getRequests());
+
+        try {
+            $this->sdk->getPaymentStatus('pay-001');
+            $this->fail('Expected GoPaySdkException was not thrown.');
+        } catch (GoPaySdkException $e) {
+            $this->assertSame(ErrorCode::AuthTokenMissing, $e->errorCode);
+        }
+
+        $this->assertCount($sentBefore, $this->mockClient->getRequests());
+    }
+
     // ── Payments ─────────────────────────────────────────────────────────────
 
     #[Test]
@@ -116,30 +135,6 @@ final class GoPayClientTest extends TestCase
         $this->queueJson(['id' => 'chg-001', 'state' => 'SUCCEEDED']);
         $result = $this->sdk->getChargeState('pay-001');
         $this->assertInstanceOf(PaymentChargeStatusResponse::class, $result);
-    }
-
-    #[Test]
-    public function getGooglePayInfoDelegates(): void
-    {
-        $this->queueJson(['paymentRequest' => ['merchantInfo' => []]]);
-        $result = $this->sdk->getGooglePayInfo('pay-001');
-        $this->assertArrayHasKey('paymentRequest', $result);
-    }
-
-    #[Test]
-    public function getApplePayInfoDelegates(): void
-    {
-        $this->queueJson(['applePayPaymentRequest' => []]);
-        $result = $this->sdk->getApplePayInfo('pay-001');
-        $this->assertArrayHasKey('applePayPaymentRequest', $result);
-    }
-
-    #[Test]
-    public function validateApplePayMerchantDelegates(): void
-    {
-        $this->queueJson(['merchantSession' => 'session-data']);
-        $result = $this->sdk->validateApplePayMerchant('pay-001', ['validationUrl' => 'https://apple.com/session']);
-        $this->assertArrayHasKey('merchantSession', $result);
     }
 
     #[Test]

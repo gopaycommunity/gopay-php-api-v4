@@ -31,7 +31,7 @@ final class AuthHandlerTest extends TestCase
     {
         $this->tokenStore->setToken('my-token', 3600);
         $request = $this->factory->createRequest('GET', 'https://example.com/payments/123');
-        $injected = $this->handler->injectAuth($request, null, null, null);
+        $injected = $this->handler->injectAuth($request, null);
         $this->assertSame('Bearer my-token', $injected->getHeaderLine('Authorization'));
     }
 
@@ -39,24 +39,15 @@ final class AuthHandlerTest extends TestCase
     {
         $request = $this->factory->createRequest('POST', 'https://example.com/oauth2/token');
         // No token set; for the auth endpoint it should NOT throw.
-        $injected = $this->handler->injectAuth($request, null, null, null);
+        $injected = $this->handler->injectAuth($request, null);
         $this->assertFalse($injected->hasHeader('Authorization'));
-    }
-
-    public function testInjectAuthFallsBackToShareableKey(): void
-    {
-        // No bearer token; shareable key set.
-        $request = $this->factory->createRequest('GET', 'https://example.com/payments/123');
-        $injected = $this->handler->injectAuth($request, null, 'sharekey', 'client1');
-        $expected = 'Basic ' . base64_encode('client1:sharekey');
-        $this->assertSame($expected, $injected->getHeaderLine('Authorization'));
     }
 
     public function testInjectAuthThrowsWhenNoTokenAndNoShareableKey(): void
     {
         $request = $this->factory->createRequest('GET', 'https://example.com/payments/123');
         $this->expectException(GoPaySdkException::class);
-        $this->handler->injectAuth($request, null, null, null);
+        $this->handler->injectAuth($request, null);
     }
 
     public function testRequestWithRetryRetries401(): void

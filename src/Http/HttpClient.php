@@ -507,12 +507,7 @@ final class HttpClient
         bool $isAuthRequest = false,
     ): mixed {
         try {
-            $request = $this->authHandler->injectAuth(
-                $request,
-                $options,
-                $this->tokenStore->getShareableKey(),
-                $this->tokenStore->getClientId(),
-            );
+            $request = $this->authHandler->injectAuth($request, $options);
         } catch (GoPaySdkException $e) {
             $this->emitError($e);
         }

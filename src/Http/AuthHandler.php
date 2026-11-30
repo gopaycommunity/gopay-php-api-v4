@@ -28,16 +28,14 @@ final class AuthHandler
 
     /**
      * Return a new request with the appropriate Authorization header injected.
-     * Skips injection for the token endpoint itself.
-     * Falls back to shareable-key Basic auth if no bearer token is available.
+     * Skips injection for the token endpoint itself. Every other request needs a
+     * bearer token: the shareable key is for the client SDKs, never for this one.
      *
      * @throws GoPaySdkException
      */
     public function injectAuth(
         RequestInterface $request,
         ?RequestOptions $options,
-        ?string $shareableKey,
-        ?string $clientId,
     ): RequestInterface {
         // Per-request override — used directly without touching the token store.
         if ($options?->accessToken !== null) {
@@ -49,46 +47,28 @@ final class AuthHandler
             return $request;
         }
 
-        return $this->applyCredentialAuth($request, $shareableKey, $clientId);
+        return $this->applyBearerToken($request);
     }
 
     /**
-     * Resolve and apply the best available credential: stored bearer token,
-     * shareable-key Basic auth, or throw if neither is available.
+     * Apply the stored bearer token, or throw if there is none.
      *
      * Proactive refresh is handled in requestWithRetry() via isExpiringSoon().
      *
      * @throws GoPaySdkException
      */
-    private function applyCredentialAuth(
-        RequestInterface $request,
-        ?string $shareableKey,
-        ?string $clientId,
-    ): RequestInterface {
+    private function applyBearerToken(RequestInterface $request): RequestInterface
+    {
         $token = $this->tokenStore->getAccessToken();
 
-        if ($token !== null) {
-            return $request->withHeader('Authorization', self::BEARER_PREFIX . $token);
-        }
-
-        // Shareable-key fallback: Basic auth for browser-compatible requests.
-        if ($shareableKey !== null && $clientId !== null && $clientId !== '') {
-            $raw = $clientId . ':' . $shareableKey;
-
-            return $request->withHeader('Authorization', 'Basic ' . base64_encode($raw));
-        }
-
-        if ($shareableKey !== null) {
+        if ($token === null) {
             throw new GoPaySdkException(
-                '[GoPaySDK] No clientId available for shareable-key auth. Call authenticate() first.',
-                ErrorCode::AuthCredentialsMissing,
+                '[GoPaySDK] No access token available. Call authenticate() first.',
+                ErrorCode::AuthTokenMissing,
             );
         }
 
-        throw new GoPaySdkException(
-            '[GoPaySDK] No access token available. Call authenticate() first.',
-            ErrorCode::AuthTokenMissing,
-        );
+        return $request->withHeader('Authorization', self::BEARER_PREFIX . $token);
     }
 
     /**

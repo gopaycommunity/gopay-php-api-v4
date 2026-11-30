@@ -247,58 +247,6 @@ final class GoPayClient
     }
 
     /**
-     * Retrieve Google Pay configuration (pre-filled paymentDataRequest).
-     *
-     * GET /payments/{payment_id}/google-pay/info
-     *
-     * @throws GoPaySdkException
-     * @throws GoPayHttpException
-     *
-     * @return array<string, mixed>
-     */
-    public function getGooglePayInfo(string $paymentId): array
-    {
-        return $this->inTransaction(fn() => $this->payments->getGooglePayInfo($paymentId));
-    }
-
-    /**
-     * Retrieve Apple Pay configuration (applepayVersion, applePayPaymentRequest).
-     *
-     * GET /payments/{payment_id}/apple-pay/info
-     *
-     * @throws GoPaySdkException
-     * @throws GoPayHttpException
-     *
-     * @return array<string, mixed>
-     */
-    public function getApplePayInfo(string $paymentId): array
-    {
-        return $this->inTransaction(fn() => $this->payments->getApplePayInfo($paymentId));
-    }
-
-    /**
-     * Server-side Apple Pay merchant validation.
-     * Forward the browser's validationURL and pass the response back to
-     * ApplePaySession.completeMerchantValidation().
-     *
-     * POST /payments/{payment_id}/apple-pay/validate
-     *
-     * @param array<string, mixed>|null $body
-     *
-     * @throws GoPaySdkException
-     * @throws GoPayHttpException
-     *
-     * @return array<string, mixed>
-     */
-    public function validateApplePayMerchant(
-        string $paymentId,
-        ?array $body = null,
-        ?string $origin = null,
-    ): array {
-        return $this->inTransaction(fn() => $this->payments->validateApplePayMerchant($paymentId, $body, $origin));
-    }
-
-    /**
      * Retrieve QR payment information (recipient details + base64 QR image).
      *
      * GET /payments/{payment_id}/qr-payment/info

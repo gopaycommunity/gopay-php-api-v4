@@ -31,38 +31,6 @@ final class AuthHandlerAdditionalTest extends TestCase
     }
 
     #[Test]
-    public function injectAuthWithShareableKeyButNoClientIdThrows(): void
-    {
-        $request = $this->factory->createRequest('GET', 'https://example.com/payments/123');
-
-        $this->expectException(GoPaySdkException::class);
-        $this->expectExceptionMessage('No clientId available for shareable-key auth');
-        $this->handler->injectAuth($request, null, 'sk_test_key', null);
-    }
-
-    #[Test]
-    public function injectAuthWithShareableKeyButEmptyClientIdThrows(): void
-    {
-        $request = $this->factory->createRequest('GET', 'https://example.com/payments/123');
-
-        $this->expectException(GoPaySdkException::class);
-        $this->handler->injectAuth($request, null, 'sk_test_key', '');
-    }
-
-    #[Test]
-    public function injectAuthShareableKeyThrowsWithAuthCredentialsMissingCode(): void
-    {
-        $request = $this->factory->createRequest('GET', 'https://example.com/payments/123');
-
-        try {
-            $this->handler->injectAuth($request, null, 'sk_test_key', null);
-            $this->fail('Expected GoPaySdkException was not thrown.');
-        } catch (GoPaySdkException $e) {
-            $this->assertSame(ErrorCode::AuthCredentialsMissing, $e->errorCode);
-        }
-    }
-
-    #[Test]
     public function requestWithRetrySecond401ClearsTokenButPreservesCredentials(): void
     {
         $this->tokenStore->setClientCredentials('client1', 'secret1', 'payment:read');
@@ -99,7 +67,7 @@ final class AuthHandlerAdditionalTest extends TestCase
         $request = $this->factory->createRequest('GET', 'https://example.com/payments/123');
         $options = new RequestOptions(accessToken: 'override-token');
 
-        $injected = $this->handler->injectAuth($request, $options, null, null);
+        $injected = $this->handler->injectAuth($request, $options);
         $this->assertSame('Bearer override-token', $injected->getHeaderLine('Authorization'));
     }
 
