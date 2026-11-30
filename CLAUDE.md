@@ -3,8 +3,9 @@
 ## Project
 
 GoPay Payments API v4 — PHP server-side SDK. Mirrors the JavaScript reference SDK at
-`../gp-gw-js-sdk` (sdk/ = server). Browser SDK compatibility means the PHP server creates the
-payment and charges a card token produced by the GoPay-hosted iframe.
+`../gp-gw-js-sdk` (sdk/ = server). The PHP server creates the payment and confirms its outcome;
+a GoPay client SDK (browser, iOS, Android) charges it, wallets included. Charging from the server
+is the alternative, never the default.
 
 ## Model classes — generated
 
@@ -177,16 +178,23 @@ examples — it is a supported integration in its own right, not dead code to av
 rule is to drive one or the other for a given payment attempt, never both. The same nuance
 applies to the JavaScript SDK.
 
-## Browser SDK coordination
+## Client SDK coordination
 
-The browser SDK (`gp-gw-js-sdk/browser-sdk`) tokenizes cards via the GoPay-hosted iframe. The
-PHP SDK charges the resulting token. Browser-compat seam:
+The client SDK charges the payment. The PHP server's part of the checkout:
 
-1. Browser: `mountCardForm()` → user enters card → iframe calls `POST /cards/tokens` → returns `{token, card_id}`.
-2. PHP: `chargePayment($id, ['payment_instrument' => ['payment_instrument' => 'PAYMENT_CARD', 'input' => ['input_type' => 'CARD_TOKEN', 'card_token' => $token]]])`.
+1. `getBrowserKeys()` → `client_id` + `shareable_key` for the client SDK's initialisation.
+2. `createPayment()` → `id` + `payment_secret` to the client over the merchant's own
+   authenticated channel. The client SDK attaches the payment and charges it (`flow: 'direct-charge'`
+   in the browser) and runs 3-D Secure.
+3. On `return_url`, one `getPaymentStatus()` (or `getChargeState()`) read under the server's
+   token. The webhook is the authoritative signal.
 
-When the browser SDK's iframe yields a JWE payload (return-payload mode), the PHP server calls
-`tokenizeEncryptedCard($jwePayload)` instead of the browser calling `POST /cards/tokens` directly.
+The server SDK has no wallet methods and no shareable-key auth: without a bearer token a request
+fails with `AUTH_TOKEN_MISSING`. A saved card is created on the server with
+`tokenizeEncryptedCard($jwe)` from the card form's `return-payload` result, and the token goes
+back to the client, which charges it. A charge from the server (`chargePayment()` with
+`ENCRYPTED_CARD` or `CARD_TOKEN`) needs `browser_data` from the browser SDK's `getBrowserData()`,
+unchanged, and an immediate 3-D Secure redirect.
 
 ## v3 → v4 migration
 

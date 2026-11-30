@@ -10,6 +10,18 @@ source-level compatibility with the API v3 SDK, `gopay/payments-sdk-php`.
 Changes inside `gopaycommunity/gopay-php-api-v4` 1.x that can need a change in your code. The
 rest of this guide is about moving from the API v3 SDK.
 
+### After 1.7.0
+
+#### No wallet methods, no shareable-key fallback
+
+The client SDK charges a payment, wallets included, so the server SDK no longer has
+`getGooglePayInfo()`, `getApplePayInfo()` and `validateApplePayMerchant()`. Google Pay and Apple
+Pay run in the browser SDK and the iOS and Android SDKs.
+
+A request without a bearer token used to go out with Basic `client_id:shareable_key`. It now
+fails with `AUTH_TOKEN_MISSING`: call `authenticate()` first. The shareable key is still what
+`getBrowserKeys()` hands to the client SDK.
+
 ### 1.7.0
 
 #### `PaymentPoller::isPending()` is false for `CREATED`
@@ -83,54 +95,38 @@ new GoPayClient(new Config(environment: Environment::Sandbox));
 
 Every consumer must update their initialization config.
 
-### 2. Payment flow changed: create → charge (no redirect)
+### 2. Payment flow changed: the client SDK charges the payment
 
 ```php
 // API v3 SDK — redirect-based
 $payment = $gopay->createPayment([...]);
 header('Location: ' . $payment->json['gw_url']); // REDIRECT the customer
 
-// this SDK (API v4) — charge-based (server-side)
+// this SDK (API v4) — your server creates the payment, a client SDK charges it
 $payment = $sdk->createPayment($goid, [...]);
-// gw_url is not used by the flow below. It is still GoPay's hosted gateway,
-// offering every method the eshop has enabled — redirect there deliberately
-// when you want the hosted integration rather than driving the payment in your
-// own checkout. Either way getPaymentStatus() reports the final state once the
-// customer completes it.
-// Instead, obtain a card token from the browser iframe, then:
-$charge = $sdk->chargePayment($payment->getId(), [
-    'payment_instrument' => [
-        'payment_instrument' => 'PAYMENT_CARD',
-        'input' => [
-            'input_type' => 'CARD_TOKEN',
-            'card_token' => $cardToken, // from the browser SDK iframe
-        ],
-        // v4 requires EMV 3DS browser data on a card charge — see README quick start.
-        // All of it comes from the customer's browser: ip, user_agent and
-        // accept_header from GET /cards/browser-data called by the browser right
-        // before the charge, never from your server or $_SERVER.
-        'browser_data' => [
-            'language'           => $browserData['language'],
-            'timezone'           => $browserData['timezone'],
-            'screen_width'       => $browserData['screen_width'],
-            'screen_height'      => $browserData['screen_height'],
-            'color_depth'        => $browserData['color_depth'],
-            'javascript_enabled' => $browserData['javascript_enabled'],
-            'ip'                 => $browserData['ip'],
-            'user_agent'         => $browserData['user_agent'],
-            'accept_header'      => $browserData['accept_header'],
-        ],
-    ],
+
+// Hand id and payment_secret to the client from your own authenticated endpoint,
+// never in a URL. The browser SDK (or the iOS / Android SDK) attaches the payment,
+// takes the card or the wallet, charges it and runs 3-D Secure.
+echo json_encode([
+    'paymentId'     => $payment->getId(),
+    'paymentSecret' => $payment->getPaymentSecret(),
 ]);
-// The charge is asynchronous: poll until it is decided. A 3DS challenge shows up
-// here (ACTION_REQUIRED), rarely in the POST response — redirect immediately.
-// (use GoPay\Payments\Generated\Model\ChargeState;)
-$final = $sdk->awaitChargeState($payment->getId());
-if ($final->getState() === ChargeState::ACTION_REQUIRED) {
-    header('Location: ' . $final->getAction()?->getRedirectUrl()); // 3DS only
-    exit;
-}
+
+// On the return_url page, confirm the outcome with one read under your own token.
+$state = $sdk->getPaymentStatus($paymentId)->getState(); // PAID = paid
 ```
+
+`gw_url` is still GoPay's hosted gateway, offering every method the eshop has enabled. Redirect
+there deliberately when you want the hosted integration instead of your own checkout — not in
+addition to it. Either way `getPaymentStatus()` reports the final state.
+
+Your server can still charge a card itself (`chargePayment()` with an `ENCRYPTED_CARD` or
+`CARD_TOKEN` input), but then it must pass on browser data collected in the customer's browser
+and send the customer to 3-D Secure itself. See
+[Charging from the server](README.md#charging-from-the-server).
+
+The server SDK has no wallet methods: Google Pay and Apple Pay run in the client SDK.
 
 ### 3. `urlToEmbedJs()` is removed
 
@@ -213,12 +209,9 @@ to remove those calls — there is no v4 equivalent.
 |---|---|
 | `chargePayment($id, $params)` | Charge a payment with a card token, Google Pay, or Apple Pay |
 | `getChargeState($id)` | Poll the outcome of a charge (REQUESTED → PROCESSING → SUCCEEDED / FAILED / ACTION_REQUIRED) |
-| `awaitChargeState($id)` | Synchronous poll loop until SUCCEEDED or ACTION_REQUIRED (3DS redirect) |
-| `validateApplePayMerchant($id, ...)` | Server-side Apple Pay merchant validation |
-| `getGooglePayInfo($id)` | Pre-filled Google Pay `paymentDataRequest` |
-| `getApplePayInfo($id)` | Apple Pay session configuration |
+| `awaitChargeState($id)` | Synchronous poll loop until SUCCEEDED or ACTION_REQUIRED (3-D Secure redirect), for a charge from your server |
 | `getBrowserKeys()` | Return shareable_key + client_id for browser SDK initialisation |
-| `tokenizeEncryptedCard($jwePayload)` | Server-side card tokenization from iframe JWE |
+| `tokenizeEncryptedCard($jwePayload)` | Save a card: exchange the card form's encrypted card for a permanent token |
 | `listRefunds($id)` | List every refund issued against a payment |
 | `getRefund($refundId)` | Read a single refund by its own v4 refund ID |
 | `awaitRefundState($refundId)` | Synchronous poll loop until a refund settles (SUCCESS/FAILED) |

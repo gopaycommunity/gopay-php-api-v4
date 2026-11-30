@@ -3,14 +3,16 @@
 declare(strict_types=1);
 
 /**
- * Core flow: create a payment, charge it with a card token, await settlement.
+ * Charging from the server: create a payment, charge it with a saved card token,
+ * await settlement.
  *
  * Run: php examples/create-and-charge.php
  *
- * The card token used here is the value the browser SDK's hosted iframe returns
- * after the customer enters their card details. In a real integration the token
- * comes from the browser (see browser-sdk-integration.php); here we use a
- * placeholder token — replace it with a real token from the sandbox iframe.
+ * Usually the client SDK charges the payment (see browser-sdk-integration.php).
+ * This script shows the alternative, where your server charges. The card token
+ * is a saved card: tokenizeEncryptedCard() returns it for the encrypted card the
+ * browser SDK's card form hands back in flow 'return-payload'. Here it is a
+ * placeholder — replace it with a real sandbox card token.
  */
 
 require __DIR__ . '/bootstrap.php';
@@ -60,21 +62,19 @@ $payment = $sdk->createPayment($goid, [
 // example doesn't send the customer there. Redirecting to it hands the payment
 // over to the gateway while the customer is on it, but getPaymentStatus()
 // still reports the final state once they complete it — exactly as it would
-// for a payment charged directly through v4. This example demonstrates the
-// create → charge (card-only) flow, so gw_url is simply unused below; the only
+// for a payment charged directly through v4. This example demonstrates a
+// server-side card charge, so gw_url is simply unused below; the only
 // rule is not to redirect to it *and* call chargePayment() for the same
 // payment attempt.
 
 echo 'Payment ID : ' . $payment->getId() . PHP_EOL;
 echo 'State      : ' . ($payment->getState() ?? 'n/a') . PHP_EOL;
 
-// ─── Step 2: Charge with a card token ────────────────────────────────────────
+// ─── Step 2: Charge with a saved card token ──────────────────────────────────
 //
-// In production the token is produced by the GoPay-hosted iframe in the browser:
-//   const { token } = await gopayBrowserSdk.mountCardForm(...)
-// That token is POSTed to your server, which calls chargePayment() below.
-//
-// Replace with a real token from the GoPay-hosted iframe (browser SDK).
+// In production the token is a card the customer saved earlier, read from your
+// own records. To charge a new card from the server, pass the card form's
+// encrypted card as an ENCRYPTED_CARD input with it in 'payload' instead.
 
 echo PHP_EOL . '=== Step 2: chargePayment ===' . PHP_EOL;
 
@@ -97,9 +97,9 @@ try {
                 'javascript_enabled'  => true,
                 // ip, user_agent and accept_header are the three fields the browser
                 // cannot determine about itself. All three are REQUIRED, and all three
-                // must come from GET /cards/browser-data called *by the customer's
-                // browser* (client_id:shareable_key auth) right before the charge; the
-                // browser POSTs them to you along with the rest of browser_data.
+                // must come from the customer's browser: the browser SDK's
+                // getBrowserData() reads them right before the charge, and the
+                // browser POSTs its whole result to you unchanged.
                 //
                 // Do not fill them in from the request your server received. A
                 // server-side call to that endpoint returns the server's own address

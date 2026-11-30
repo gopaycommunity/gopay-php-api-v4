@@ -31,19 +31,21 @@ php examples/refund-payment.php <payment_id> [amount_in_minor_units]
 
 ### `create-and-charge.php`
 
-Full payment lifecycle:
+Charging from the server — the alternative to letting the client SDK charge:
 
 1. `createPayment()` — opens a payment session
-2. `chargePayment()` — submits a card token (replace the placeholder with a real token from the browser SDK)
+2. `chargePayment()` — charges a saved card token (replace the placeholder with a real sandbox card token)
 3. `awaitChargeState()` — polls until the charge succeeds, or prints the 3DS redirect URL on `ACTION_REQUIRED`
 4. `getPaymentStatus()` — reads the final payment record
 
 ### `browser-sdk-integration.php`
 
-Server-side half of the browser iframe integration:
+The server's part of a checkout through the browser SDK, which charges the payment:
 
-- Calls `getBrowserKeys()` and prints the `client_id` / `shareable_key` to embed in your HTML page.
-- Shows both iframe modes: standard token flow and JWE return-payload tokenization.
+1. `getBrowserKeys()` — the `client_id` and `shareable_key` the browser SDK initialises with
+2. `createPayment()` — with an order reference in `return_url`
+3. the response your checkout endpoint returns: `paymentId` and `paymentSecret` (the secret is not printed), plus the browser code that attaches the payment and charges it with `flow: 'direct-charge'`
+4. `getPaymentStatus()` — the one read your `return_url` page makes
 
 ### `refund-payment.php`
 

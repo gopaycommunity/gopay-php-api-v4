@@ -7,7 +7,10 @@
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=gp-gopay_gopay-php-api-v4&metric=coverage)](https://sonarcloud.io/summary/new_code?id=gp-gopay_gopay-php-api-v4)
 [![PHPStan Level](https://img.shields.io/badge/PHPStan-level%2010-brightgreen)](phpstan.neon)
 
-Server-side PHP SDK for new [GoPay Payments API v4](https://api-docs.gopay.com/).
+Server-side PHP SDK for new [GoPay Payments API v4](https://api-docs.gopay.com/). Your server
+creates the payment and confirms its outcome. A GoPay client SDK — the
+[browser SDK](https://www.npmjs.com/package/@gopaycz/gopay-js-sdk-browser), or the iOS and
+Android SDKs — takes the payment in your checkout and charges it.
 
 Requires **PHP ≥ 8.1**. Transport-agnostic — works with any PSR-18 HTTP client.
 
@@ -19,7 +22,7 @@ See [MIGRATION.md](MIGRATION.md) for a full breakdown. The SDK is v4-only — no
 
 Key changes:
 - **Gateway URL changed** — update your `Config` initialization
-- **Redirecting to `gw_url` is no longer the default flow** — replace `header('Location: gw_url')` with `chargePayment()`. `gw_url` itself is not legacy and has not gone anywhere: it still opens GoPay's hosted gateway, which is a supported integration in its own right. 3DS challenges still redirect via `getAction()->getRedirectUrl()`
+- **Redirecting to `gw_url` is no longer the default flow** — your server creates the payment and hands `id` and `payment_secret` to a client SDK, which charges it in your checkout. `gw_url` itself is not legacy and has not gone anywhere: it still opens GoPay's hosted gateway, which is a supported integration in its own right
 - **Recurrences redesigned** — a recurrence is now a standalone entity with its own ID, not something attached to a payment. See [Recurrences](#recurrences)
 - **9 v3 methods removed** — pre-auth capture/void, EET, account statement, payment instruments. Refunds and recurrences are back in v4 on new paths, see [Refunds](#refunds) and [Recurrences](#recurrences)
 
@@ -49,12 +52,11 @@ Requires PHP 8.1+ with the `openssl` extension, which verifies webhook signature
 use GoPay\Payments\GoPayClient;
 use GoPay\Payments\Config;
 use GoPay\Payments\Environment;
-use GoPay\Payments\Generated\Model\ChargeState;
 
 // 1. Initialize the client
 $sdk = new GoPayClient(new Config(
     environment: Environment::Sandbox,
-    shareableKey: 'YOUR_SHAREABLE_KEY', // optional — for browser SDK initialisation
+    shareableKey: 'YOUR_SHAREABLE_KEY', // handed to the client SDK by getBrowserKeys()
 ));
 
 // 2. Authenticate (stored internally; token refreshes automatically)
@@ -68,68 +70,231 @@ $payment = $sdk->createPayment('YOUR_GOID', [
     'customer'     => ['email' => 'customer@example.com'],
     'callback'     => [
         'notification_url' => 'https://yourshop.com/notify',
-        'return_url'       => 'https://yourshop.com/return',
+        'return_url'       => 'https://yourshop.com/return?order=ORDER-001',
     ],
 ]);
 
-// 4. Charge using a card token from the browser iframe
-//    (browser SDK's mountCardForm() → user enters card → iframe returns token)
-$charge = $sdk->chargePayment($payment->getId(), [
+// 4. Hand the payment to the client SDK from your own authenticated endpoint.
+//    The client SDK charges it — see "Handing the payment to the client" below.
+header('Content-Type: application/json');
+echo json_encode([
+    'paymentId'     => $payment->getId(),
+    'paymentSecret' => $payment->getPaymentSecret(),
+]);
+```
+
+In the browser, the [browser SDK](https://www.npmjs.com/package/@gopaycz/gopay-js-sdk-browser)
+attaches the payment and charges it from its card form or a wallet button:
+
+```ts
+import { createGoPayBrowserSDK } from '@gopaycz/gopay-js-sdk-browser';
+
+// clientId and shareableKey come from $sdk->getBrowserKeys() on your server.
+const sdk = createGoPayBrowserSDK({ environment: 'sandbox', clientId, shareableKey });
+await sdk.attachPayment({ paymentId, paymentSecret });
+
+const form = await sdk.mountCardForm(container, { flow: 'direct-charge' });
+const outcome = await form.result; // unless a 3-D Secure redirect takes the page first
+```
+
+When the customer comes back to `return_url`, your server confirms the outcome with one read
+under its own token:
+
+```php
+use GoPay\Payments\PaymentPoller;
+
+// 5. On the return_url page. Resolve the payment from your own order record,
+//    not from an ID in the URL.
+$payment = $sdk->getPaymentStatus($orders->paymentIdFor($_GET['order']));
+
+if (PaymentPoller::isSuccessful($payment->getState())) {
+    // PAID or AUTHORIZED — the order is paid
+}
+```
+
+> **`gw_url` — GoPay's hosted payment gateway.** `PaymentDetails` also carries `gw_url`, the
+> address of GoPay's hosted gateway for this payment. It is a supported integration of its own
+> (see [Hosted integrations](https://api-docs.gopay.com/en/docs/03-hosted-integrations)), but it
+> cannot be embedded in your checkout. Drive either the gateway or the client SDK for a given
+> payment attempt, never both.
+
+---
+
+## Handing the payment to the client
+
+The client SDK needs two things from your server:
+
+- **`client_id` and `shareable_key`**, once, to initialise. `getBrowserKeys()` returns both. They
+  are safe to expose: the shareable key only lets the client SDK act on a payment it was handed.
+  Set the shareable key in `Config` (or with `setShareableKey()`) and authenticate first, since
+  `client_id` comes from `authenticate()`.
+- **`id` and `payment_secret`** of each payment, from `createPayment()`.
+
+```php
+$keys = $sdk->getBrowserKeys(); // ['client_id' => '…', 'shareable_key' => '…']
+```
+
+`payment_secret` lets whoever holds it charge the payment. Hand it to the client only over your
+own authenticated channel — the response of an endpoint the customer's session calls — and never
+put it in a URL, a log, a cookie or your database.
+
+The iOS and Android SDKs also need the `return_url` you created the payment with: they close
+their 3-D Secure screen when the issuer sends the customer there. A native app without a website
+creates the payment with `https://gopay.com/sdk/charge-return` as `return_url`. Your server keeps
+the value it used, because `PaymentDetails` does not return the callback URLs.
+
+## Confirming the result
+
+Your server decides whether an order is paid. Two signals tell it:
+
+1. **The webhook** to `notification_url` is the authoritative one. It does not depend on the
+   customer's browser coming back. See [Webhooks and events](#webhooks-and-events).
+2. **The `return_url` page**, where the customer lands after paying or after a 3-D Secure step.
+   Read the payment once with your own token and show the customer the result.
+
+```php
+use GoPay\Payments\PaymentPoller;
+
+// On your return_url page. Put an order reference in return_url, and resolve the
+// payment from your own records — never trust a payment ID or a state from the URL.
+$payment = $sdk->getPaymentStatus($orders->paymentIdFor($_GET['order']));
+$state = $payment->getState();
+
+if (PaymentPoller::isSuccessful($state)) {
+    // PAID or AUTHORIZED
+    echo 'Payment succeeded: ' . $state;
+} elseif (PaymentPoller::isFailed($state)) {
+    // CANCELED or TIMEOUTED
+    echo 'Payment did not complete: ' . $state;
+} elseif (PaymentPoller::isCreated($state)) {
+    // Nothing is running: the customer came back without paying. Offer the payment again.
+    echo 'Payment not started';
+} else {
+    // Still in progress (or a state this SDK version does not know):
+    // show "processing" and let the webhook tell you the outcome.
+    echo 'Payment is being processed';
+}
+```
+
+Treat the order as paid only on `PAID` or `AUTHORIZED` — or on a charge in `SUCCEEDED`, if you
+read `getChargeState()` instead. Nothing the browser reports counts.
+
+`PaymentPoller` groups payment states:
+
+| Group | States | Meaning |
+|---|---|---|
+| Created — `isCreated()` | `CREATED` | Nothing is running: no payment method chosen yet. Neither pending nor terminal — polling will not see it move unless the customer acts |
+| Pending — `isPending()` | `PAYMENT_METHOD_CHOSEN` | In progress — keep polling |
+| Successful — `isSuccessful()` | `PAID`, `AUTHORIZED` | Completed successfully |
+| Failed — `isFailed()` | `CANCELED`, `TIMEOUTED` | Did not complete |
+
+`isTerminal()` is true for the successful and failed states and for the post-success ones
+(`REFUNDED`, `PARTIALLY_REFUNDED`). A state the API adds later is in no group: `isPending()` and
+`isTerminal()` are both false for it.
+
+> `CREATED` is not pending. A loop `while (PaymentPoller::isPending($state))` stops on it at
+> once — which is right after a redirect, where it means the customer did not pay. To wait for
+> an outcome, wait for `isTerminal()`, or better, for the webhook.
+
+## Saved cards
+
+A card is saved on your server and charged by the client SDK. The client SDK's card form, mounted
+with `flow: 'return-payload'`, hands your page the encrypted card (a JWE) instead of charging.
+Your server exchanges it for a permanent card token:
+
+```php
+// Needs the card:write scope.
+$card = $sdk->tokenizeEncryptedCard($_POST['payload']);
+
+$card->getToken();     // store it against the customer
+$card->getMaskedPan(); // '411111******1111'
+```
+
+At a later checkout, hand the token to the client together with `id` and `payment_secret`. The
+client SDK charges the payment with it as a `CARD_TOKEN` input and handles 3-D Secure, as for a
+new card. `getCardDetails()` reads a saved card and `deleteCard()` removes it; both need
+`card:read` or `card:write`.
+
+## Charging from the server
+
+Your server may charge the payment itself, for example when it must act on the card before the
+charge. The client SDK then returns the encrypted card instead of charging, and your server takes
+over two duties the client SDK otherwise performs: sending the browser data, and the 3-D Secure
+step. Wallet payments cannot be charged from the server; the client SDK always charges those.
+
+1. The card form, mounted with `flow: 'return-payload'`, returns the JWE.
+2. Right before the charge, the client calls the browser SDK's `getBrowserData()` and sends its
+   result to your server together with the JWE.
+3. Your server charges with an `ENCRYPTED_CARD` input, or with a `CARD_TOKEN` input for a saved
+   card, and passes the browser data on unchanged:
+
+```php
+use GoPay\Payments\Generated\Model\ChargeState;
+
+$sdk->chargePayment($paymentId, [
     'payment_instrument' => [
         'payment_instrument' => 'PAYMENT_CARD',
         'input' => [
-            'input_type' => 'CARD_TOKEN',
-            'card_token' => $cardToken, // from the browser SDK iframe
+            'input_type' => 'ENCRYPTED_CARD',
+            'payload'    => $jwePayload,          // from the card form
         ],
-        'browser_data' => [
-            // EMV 3DS device data — collect in the browser, POST to your server.
-            'language'           => $browserData['language'],      // e.g. 'cs-CZ'
-            'timezone'           => $browserData['timezone'],      // e.g. -60
-            'screen_width'       => $browserData['screen_width'],  // e.g. 1920
-            'screen_height'      => $browserData['screen_height'], // e.g. 1080
-            'color_depth'        => $browserData['color_depth'],   // e.g. 24
-            'javascript_enabled' => $browserData['javascript_enabled'], // e.g. true
-            // ip, user_agent and accept_header are the three the browser cannot
-            // determine itself. The browser fetches them from
-            // GET /cards/browser-data (shareable_key auth) right before the charge
-            // and POSTs them to you with the rest — see the note below.
-            'ip'                 => $browserData['ip'],            // e.g. '192.0.2.42'
-            'user_agent'         => $browserData['user_agent'],
-            'accept_header'      => $browserData['accept_header'],
-        ],
+        'browser_data' => $browserData,           // from getBrowserData(), unchanged
     ],
 ]);
 
-// 5. The POST response is not the outcome — the charge usually is still
-//    PROCESSING and a 3DS challenge shows up only on a later poll. Poll until
-//    it is decided: returns on SUCCEEDED or ACTION_REQUIRED, throws on FAILED
-//    (CHARGE_FAILED) or if it stays undecided (CHARGE_TIMEOUT).
-$final = $sdk->awaitChargeState($payment->getId());
+// Returns on SUCCEEDED or ACTION_REQUIRED; throws CHARGE_FAILED / CHARGE_TIMEOUT
+$final = $sdk->awaitChargeState($paymentId);
 
-// 5a. 3DS required — redirect the customer immediately. The bank's
-//     authentication session times out quickly; do your order bookkeeping
-//     on the return_url / webhook, never between these two lines.
 if ($final->getState() === ChargeState::ACTION_REQUIRED) {
+    // 3-D Secure required — redirect the customer, right now
     header('Location: ' . $final->getAction()?->getRedirectUrl());
     exit;
 }
 
-// 5b. No 3DS — the charge went through
+// No 3-D Secure — the charge went through
 echo $final->getState(); // 'SUCCEEDED'
 ```
 
-> **`ip`, `user_agent` and `accept_header` must come from the customer's browser.** The browser
-> calls `GET /cards/browser-data` (authenticated with `client_id:shareable_key`) immediately
-> before the charge; the response carries all three, and your server merges them into
-> `browser_data`. The endpoint reports whatever fetched it, so a call from your own server
-> returns the server's address and headers — which the issuer rejects during 3-D Secure. That
-> is why the SDK exposes no method for it: from PHP it would produce exactly the wrong values.
+> **The browser data must come from the customer's browser.** `getBrowserData()` reads `ip`,
+> `user_agent` and `accept_header` from `GET /cards/browser-data`, which reports whatever called
+> it. Called from your server, it would return your server's address and headers, and the issuer
+> rejects those during 3-D Secure. That is why this SDK has no method for it. Reading them off the
+> incoming request is not the way round it either: `ip` does not survive a proxy, and the API
+> wants all three from one observation.
+
+The charge runs asynchronously. The response to `chargePayment()` is usually still
+`PROCESSING`, and a 3-D Secure step rarely shows up in it — it usually appears when you poll
+`GET /payments/{id}/charge` a moment later. So poll straight after the POST until the charge
+reaches `SUCCEEDED`, `FAILED` or `ACTION_REQUIRED`, and redirect on `ACTION_REQUIRED` at once.
+
+Only `SUCCEEDED` means the charge went through: `ACTION_REQUIRED` is returned, not raised, and
+is not paid. It is returned only while the customer still has a 3-D Secure step to do and the
+action carries its redirect URL; once that step is over, `awaitChargeState()` keeps polling until
+the charge succeeds or fails. Don't wait for a webhook instead of polling: none is sent for a
+3-D Secure step, so a customer whose card wants one is never redirected.
+
+Instead of redirecting yourself, you can hand the step back to the browser SDK: the client
+attaches the payment and calls `awaitChargeState()`, which takes the customer through 3-D Secure.
+
+> **Redirect to the 3-D Secure URL immediately.** The redirect URL opens an authentication
+> session held open by the customer's bank, and that session has a **short timeout on the bank's
+> side**. If the customer does not arrive in time, the bank cancels the authentication and the
+> payment fails — there is nothing the SDK or GoPay can do about it, and retrying means starting a
+> new payment.
 >
-> Reading them off the incoming request instead is not the way round it. The Accept headers
-> there do belong to the customer, but `ip` does not survive a proxy, and the contract wants
-> all three from one observation rather than a mix of two sources.
+> So `getRedirectUrl()` must be followed by the redirect and nothing else. Do not put work
+> between the two:
 >
-> **`gw_url` — GoPay's hosted payment gateway.** The `PaymentDetails` object contains a `gw_url` field: the address of GoPay's hosted gateway for this payment, which offers the customer every payment method the eshop has enabled and drives the payment while the customer is on it. It is a destination the customer is sent to — it **cannot be embedded in your own checkout**, and that, not a missing payment method, is the reason not to redirect there by default. Driving the payment inside your own UI is what this SDK's flow (`createPayment()` → `chargePayment()`) is for; that checkout integration today covers card, Google Pay, Apple Pay and QR payments and is being extended to further methods, while the gateway already offers every method the eshop has enabled. Either way the payment stays fully v4-observable: `getPaymentStatus()` reports the final state once the customer completes it, exactly as it would for a payment charged directly through v4. Drive one or the other for a given payment attempt, never both.
+> - no order bookkeeping, database writes, invoice generation or stock reservations
+> - no confirmation emails or other outbound calls (an unreachable SMTP host alone can burn the
+>   window)
+> - no "please wait, redirecting…" interstitial, and no meta-refresh or JavaScript timer
+> - no handing the URL to a queue, cron or background job to open later
+> - no storing it to reuse on a later request — the URL is good for this one attempt, now
+>
+> All of that belongs **after** the customer comes back, on your `return_url` page or — better,
+> because it does not depend on the customer's browser returning at all — in the webhook delivered
+> to `notification_url`. See [Confirming the result](#confirming-the-result).
 
 ---
 
@@ -231,10 +396,10 @@ $sdk->isAuthenticated(): bool
 // Clear tokens
 $sdk->logout(): void
 
-// Store shareable key for browser SDK
+// Store the shareable key for the client SDK
 $sdk->setShareableKey(string $key): void
 
-// Return shareable_key + client_id for browser SDK init (safe to expose to the browser)
+// Return shareable_key + client_id for client SDK init (safe to expose to the client)
 $sdk->getBrowserKeys(): array{shareable_key: string, client_id: string}
 ```
 
@@ -250,13 +415,13 @@ $sdk->getPaymentStatus(string $paymentId): PaymentDetails
 // Cancel a payment that has not been charged yet (only in CREATED; 409 otherwise)
 $sdk->cancelPayment(string $paymentId): void
 
-// Charge a payment (card token / Google Pay / Apple Pay)
+// Charge from your server — see "Charging from the server"
 $sdk->chargePayment(string $paymentId, array $params): PaymentChargeResponse
 
 // Get charge state (poll manually)
 $sdk->getChargeState(string $paymentId): PaymentChargeStatusResponse
 
-// Poll charge state until SUCCEEDED or ACTION_REQUIRED (3DS redirect);
+// Poll charge state until SUCCEEDED or ACTION_REQUIRED (3-D Secure redirect);
 // throws on FAILED / timeout. Call it right after chargePayment().
 // WARNING: blocks the PHP process — see "Production deployment" below.
 $sdk->awaitChargeState(
@@ -264,15 +429,6 @@ $sdk->awaitChargeState(
     int $timeoutSeconds = 30,
     int $pollIntervalMs = 1_000,
 ): PaymentChargeStatusResponse
-
-// Google Pay configuration (pre-filled paymentDataRequest)
-$sdk->getGooglePayInfo(string $paymentId): array
-
-// Apple Pay configuration (applepayVersion, applePayPaymentRequest)
-$sdk->getApplePayInfo(string $paymentId): array
-
-// Apple Pay merchant validation (server-side; forward validationURL from browser)
-$sdk->validateApplePayMerchant(string $paymentId, ?array $body = null, ?string $origin = null): array
 
 // QR payment information (recipient details + base64 QR image)
 $sdk->getQrPaymentInfo(string $paymentId, ?string $format = null): QRPaymentDetails
@@ -287,7 +443,7 @@ $sdk->getCardDetails(string $cardId): PermanentCardTokenDetails
 // Delete a stored card
 $sdk->deleteCard(string $cardId): void
 
-// Tokenize JWE payload from the browser iframe (returns permanent token)
+// Exchange the encrypted card from the card form for a permanent token (see "Saved cards")
 $sdk->tokenizeEncryptedCard(string $payload): PermanentCardTokenDetails
 ```
 
@@ -623,116 +779,12 @@ echo $charge->getState(); // usually 'PROCESSING' — not the outcome yet, see b
 
 $final = $sdk->awaitChargeState($payment->getId());
 echo $final->getState();                    // 'SUCCEEDED' or 'ACTION_REQUIRED'
-echo $final->getAction()?->getRedirectUrl(); // 3DS URL on ACTION_REQUIRED, otherwise null
+echo $final->getAction()?->getRedirectUrl(); // 3-D Secure URL on ACTION_REQUIRED, otherwise null
 
 $card = $sdk->tokenizeEncryptedCard($jwePayload);
 echo $card->getToken();     // permanent card token for future charges
 echo $card->getMaskedPan(); // '411111******1111'
 ```
-
-### Charge flow for 3DS cards
-
-The charge runs asynchronously. The response to `chargePayment()` is usually still
-`PROCESSING`, and a 3DS challenge rarely shows up in it — it usually appears when you poll
-`GET /payments/{id}/charge` a moment later. So poll straight after the POST until the charge
-reaches `SUCCEEDED`, `FAILED` or `ACTION_REQUIRED`, and redirect on `ACTION_REQUIRED` at once:
-
-```php
-use GoPay\Payments\Generated\Model\ChargeState;
-
-$sdk->chargePayment($paymentId, $params);
-
-// Returns on SUCCEEDED or ACTION_REQUIRED; throws CHARGE_FAILED / CHARGE_TIMEOUT
-$final = $sdk->awaitChargeState($paymentId);
-
-if ($final->getState() === ChargeState::ACTION_REQUIRED) {
-    // 3DS authentication required — redirect the customer, right now
-    header('Location: ' . $final->getAction()?->getRedirectUrl());
-    exit;
-}
-
-// No 3DS — the charge went through
-echo $final->getState(); // 'SUCCEEDED'
-```
-
-Only `SUCCEEDED` means the charge went through: `ACTION_REQUIRED` is returned, not raised, and
-is not paid. It is returned only while the customer still has a 3DS step to do and the action
-carries its redirect URL; once that step is over, `awaitChargeState()` keeps polling until the
-charge succeeds or fails. Don't wait for a webhook instead of polling: none is sent for a 3DS
-challenge, so a customer whose card wants one is never redirected.
-
-> **Redirect to the 3DS URL immediately.** The redirect URL opens an authentication session
-> held open by the customer's bank, and that session has a **short timeout on the bank's side**.
-> If the customer does not arrive in time, the bank cancels the authentication and the payment
-> fails — there is nothing the SDK or GoPay can do about it, and retrying means starting a new
-> payment.
->
-> So `getRedirectUrl()` must be followed by the redirect and nothing else. Do not put work
-> between the two:
->
-> - no order bookkeeping, database writes, invoice generation or stock reservations
-> - no confirmation emails or other outbound calls (an unreachable SMTP host alone can burn the
->   window)
-> - no "please wait, redirecting…" interstitial, and no meta-refresh or JavaScript timer
-> - no handing the URL to a queue, cron or background job to open later
-> - no storing it to reuse on a later request — the URL is good for this one attempt, now
->
-> All of that belongs **after** the customer comes back, in your `return_url` handler or — better,
-> because it does not depend on the customer's browser returning at all — in the webhook delivered
-> to `notification_url`. See [Polling payment state after a redirect](#polling-payment-state-after-a-redirect).
-
-### Polling payment state after a redirect
-
-After 3DS the customer is redirected to your `return_url`. At that point use
-`getPaymentStatus()` and `PaymentPoller` to determine the outcome:
-
-```php
-use GoPay\Payments\PaymentPoller;
-
-// On your return_url handler:
-$paymentId = $_GET['payment_id'];
-
-// Wait a bounded while for a payment in progress to settle.
-$deadline = time() + 20;
-do {
-    $payment = $sdk->getPaymentStatus($paymentId);
-    $state = $payment->getState();
-} while (PaymentPoller::isPending($state) && time() < $deadline && sleep(2) === 0);
-
-if (PaymentPoller::isSuccessful($state)) {
-    // PAID or AUTHORIZED
-    echo 'Payment succeeded: ' . $state;
-} elseif (PaymentPoller::isFailed($state)) {
-    // CANCELED or TIMEOUTED
-    echo 'Payment did not complete: ' . $state;
-} elseif (PaymentPoller::isCreated($state)) {
-    // Nothing is running: the customer came back without paying. Offer the payment again.
-    echo 'Payment not started';
-} else {
-    // Still in progress after the wait (or a state this SDK version does not know):
-    // show "processing" and let the webhook tell you the outcome.
-    echo 'Payment is being processed';
-}
-```
-
-`PaymentPoller` groups payment states:
-
-| Group | States | Meaning |
-|---|---|---|
-| Created — `isCreated()` | `CREATED` | Nothing is running: no payment method chosen yet. Neither pending nor terminal — polling will not see it move unless the customer acts |
-| Pending — `isPending()` | `PAYMENT_METHOD_CHOSEN` | In progress — keep polling |
-| Successful — `isSuccessful()` | `PAID`, `AUTHORIZED` | Completed successfully |
-| Failed — `isFailed()` | `CANCELED`, `TIMEOUTED` | Did not complete |
-
-`isTerminal()` is true for the successful and failed states and for the post-success ones
-(`REFUNDED`, `PARTIALLY_REFUNDED`). A state the API adds later is in no group: `isPending()` and
-`isTerminal()` are both false for it.
-
-> `CREATED` is not pending. A loop `while (PaymentPoller::isPending($state))` stops on it at
-> once — which is right after a redirect, where it means the customer did not pay. To wait for
-> an outcome, wait for `isTerminal()`, or better, for the webhook.
-
----
 
 ### QR payment flow
 
@@ -879,12 +931,14 @@ function getGoPayClient(): GoPayClient {
 worker process** until the state is decided — at most `$timeoutSeconds` (default 30 s). Under
 concurrent load this can exhaust the worker pool.
 
-**Charges: poll in the request that charged.** The 3DS redirect URL only becomes known by
+**Charges from your server: poll in the request that charged.** This applies only when your
+server charges (see [Charging from the server](#charging-from-the-server)); the client SDK polls
+its own charges. The 3-D Secure redirect URL only becomes known by
 polling, and the customer has to be sent there while the bank's authentication session is
 still open, so `awaitChargeState()` belongs in the same request as `chargePayment()`. It
-returns as soon as the charge succeeds or asks for 3DS — usually within a few seconds. Size the
+returns as soon as the charge succeeds or asks for 3-D Secure — usually within a few seconds. Size the
 worker pool for that, rather than moving the poll to a webhook: no notification is sent for a
-3DS challenge.
+3-D Secure step.
 
 **Refunds and the final payment outcome: prefer the webhook-driven pattern** for production
 web servers:
@@ -895,65 +949,6 @@ web servers:
 3. Return HTTP 200 immediately.
 
 Use `awaitRefundState()` only in CLI scripts or environments with ample worker headroom.
-
----
-
-## Browser SDK compatibility
-
-The PHP SDK handles the server side; the GoPay browser SDK handles the card form in an iframe.
-
-1. **Browser**: `mountCardForm()` → user enters card → iframe submits → returns `{ token, card_id }`.
-2. **Server**: `chargePayment($paymentId, ['payment_instrument' => ['payment_instrument' => 'PAYMENT_CARD', 'input' => ['input_type' => 'CARD_TOKEN', 'card_token' => $token]]])`.
-
-For browser SDK initialisation, pass the result of `getBrowserKeys()` to the page:
-
-```php
-// Server-side (PHP)
-$keys = $sdk->getBrowserKeys();
-// $keys = ['shareable_key' => '...', 'client_id' => '...']
-```
-
-```html
-<!-- Browser page -->
-<script>
-  GoPayBrowserSDK.init({
-    clientId: '<?= htmlspecialchars($keys['client_id']) ?>',
-    shareableKey: '<?= htmlspecialchars($keys['shareable_key']) ?>'
-  });
-</script>
-```
-
-### JWE tokenization flow (return-payload mode)
-
-When the iframe is configured in `return-payload` mode, it returns a JWE compact serialization string instead of calling `/cards/tokens` itself. Forward it from the browser to your server, then exchange it for a permanent token:
-
-```php
-// Browser posts the JWE payload to your server
-$jwePayload = $_POST['payload'];
-$card = $sdk->tokenizeEncryptedCard($jwePayload);
-
-// Now charge with the permanent token
-$sdk->chargePayment($paymentId, [
-    'payment_instrument' => [
-        'payment_instrument' => 'PAYMENT_CARD',
-        'input' => ['input_type' => 'CARD_TOKEN', 'card_token' => $card->getToken()],
-        'browser_data' => [
-            // EMV 3DS device data — collect in the browser, POST to your server.
-            // ip, user_agent and accept_header come from GET /cards/browser-data,
-            // fetched by the browser — never from $_SERVER. See the charge flow above.
-            'language'           => $browserData['language'],
-            'timezone'           => $browserData['timezone'],
-            'screen_width'       => $browserData['screen_width'],
-            'screen_height'      => $browserData['screen_height'],
-            'color_depth'        => $browserData['color_depth'],
-            'javascript_enabled' => $browserData['javascript_enabled'],
-            'ip'                 => $browserData['ip'],
-            'user_agent'         => $browserData['user_agent'],
-            'accept_header'      => $browserData['accept_header'],
-        ],
-    ],
-]);
-```
 
 ---
 
