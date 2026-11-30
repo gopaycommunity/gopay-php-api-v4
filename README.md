@@ -1,8 +1,8 @@
 # GoPay PHP SDK — Payments API v4
 
-[![Packagist Version](https://img.shields.io/packagist/v/gopaycommunity/gopay-php-api-v4)](https://packagist.org/packages/gopaycommunity/gopay-php-api-v4)
-[![PHP Version](https://img.shields.io/packagist/php-v/gopaycommunity/gopay-php-api-v4)](https://packagist.org/packages/gopaycommunity/gopay-php-api-v4)
-[![License](https://img.shields.io/packagist/l/gopaycommunity/gopay-php-api-v4)](https://packagist.org/packages/gopaycommunity/gopay-php-api-v4)
+[![Packagist Version](https://img.shields.io/packagist/v/gopaycommunity/gopay-php-api-v4?cacheSeconds=3600)](https://packagist.org/packages/gopaycommunity/gopay-php-api-v4)
+[![PHP Version](https://img.shields.io/packagist/dependency-v/gopaycommunity/gopay-php-api-v4/php?cacheSeconds=86400)](https://packagist.org/packages/gopaycommunity/gopay-php-api-v4)
+[![License](https://img.shields.io/packagist/l/gopaycommunity/gopay-php-api-v4?cacheSeconds=86400)](https://packagist.org/packages/gopaycommunity/gopay-php-api-v4)
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=gp-gopay_gopay-php-api-v4&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=gp-gopay_gopay-php-api-v4)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=gp-gopay_gopay-php-api-v4&metric=coverage)](https://sonarcloud.io/summary/new_code?id=gp-gopay_gopay-php-api-v4)
 [![PHPStan Level](https://img.shields.io/badge/PHPStan-level%2010-brightgreen)](phpstan.neon)
