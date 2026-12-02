@@ -18,19 +18,22 @@ use GoPay\Payments\Http\HttpClient;
 /**
  * Payments module — create, charge, and inspect payments.
  *
- * Browser SDK compatibility note:
- *   The browser iframe tokenizes the card and yields a card token. Your server
- *   calls chargePayment() with that token. See CardsApi::tokenizeEncryptedCard()
- *   for the iframe JWE → permanent-token flow.
+ * A client SDK charges the payment. createPayment() returns the `id` and
+ * `payment_secret` your server hands to it, and getPaymentStatus() confirms the
+ * outcome on the return_url page. Wallets are always charged by a client SDK.
+ *
+ * chargePayment() is the alternative for a card your server charges itself: the
+ * card form's encrypted card (`ENCRYPTED_CARD`, from its `return-payload` flow)
+ * or a saved card (`CARD_TOKEN`, see CardsApi::tokenizeEncryptedCard()). Your
+ * server then also passes on the browser data and runs the 3-D Secure redirect.
  *
  * createPayment() also returns a `gw_url`. That is GoPay's hosted payment
  * gateway, offering the customer every method the eshop has enabled — a
- * supported alternative to createPayment() → chargePayment(), not a legacy
- * field. It is a destination the customer is sent to and cannot be embedded in
- * the merchant's own checkout; that, rather than any gap in what v4 covers, is
- * why the charge path exists alongside it. Drive one or the other for a given
- * payment attempt, never both; getPaymentStatus() reports the outcome either
- * way. This module implements the charge path.
+ * supported integration of its own, not a legacy field. It is a destination the
+ * customer is sent to and cannot be embedded in the merchant's own checkout;
+ * that, rather than any gap in what v4 covers, is why the client SDK checkout
+ * exists alongside it. Drive one or the other for a given payment attempt, never
+ * both; getPaymentStatus() reports the outcome either way.
  */
 final class PaymentsApi
 {
@@ -92,7 +95,9 @@ final class PaymentsApi
     }
 
     /**
-     * Charge a payment using a payment instrument (card token, Apple Pay, Google Pay).
+     * Charge a payment from your server with a card: the card form's encrypted card
+     * (`ENCRYPTED_CARD`) or a saved card (`CARD_TOKEN`). Wallets cannot be charged
+     * from the server; a client SDK charges those, and usually the card as well.
      *
      * POST /payments/{payment_id}/charge
      *

@@ -116,7 +116,9 @@ echo json_encode([
 ]);
 
 // On the return_url page, confirm the outcome with one read under your own token.
-$state = $sdk->getPaymentStatus($paymentId)->getState(); // PAID = paid
+// Resolve the payment from your own order record, not from an ID in the URL.
+$state = $sdk->getPaymentStatus($orders->paymentIdFor($_GET['order']))->getState();
+$paid = \GoPay\Payments\PaymentPoller::isSuccessful($state); // PAID or AUTHORIZED
 ```
 
 `gw_url` is still GoPay's hosted gateway, offering every method the eshop has enabled. Redirect
@@ -200,8 +202,9 @@ These 9 methods are gone in v4. They will throw HTTP 404 if called against the v
 | `getEETReceiptByPaymentId` / `findEETReceiptsByFilter` | `GET/POST /eet-receipts` | ✗ (EET abolished Jan 2023) |
 
 Consumers using only `createPayment` + `getStatus` + basic card management have minimal migration
-work (update config URL + add a `chargePayment()` call). Consumers using the listed methods need
-to remove those calls — there is no v4 equivalent.
+work: update the config, and hand the payment's `id` and `payment_secret` to a client SDK, which
+charges it (section 2 above).
+Consumers using the listed methods need to remove those calls — there is no v4 equivalent.
 
 ---
 
@@ -209,7 +212,7 @@ to remove those calls — there is no v4 equivalent.
 
 | Method | Description |
 |---|---|
-| `chargePayment($id, $params)` | Charge a payment with a card token, Google Pay, or Apple Pay |
+| `chargePayment($id, $params)` | Charge a payment from your server with an encrypted card or a saved card token. Wallets only a client SDK charges |
 | `getChargeState($id)` | Poll the outcome of a charge (REQUESTED → PROCESSING → SUCCEEDED / FAILED / ACTION_REQUIRED) |
 | `awaitChargeState($id)` | Synchronous poll loop until SUCCEEDED or ACTION_REQUIRED (3-D Secure redirect), for a charge from your server |
 | `getBrowserKeys()` | Return shareable_key + client_id for browser SDK initialisation |

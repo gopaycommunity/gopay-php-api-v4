@@ -156,10 +156,11 @@ release, sinking a whole page. Decode to `stdClass` and go through `Event\EventF
 maps `type` onto the variant class and returns `UnknownEvent` for an unknown one. A new event
 type in the spec means a new line in `EventFactory::MODELS`.
 
-## `gw_url` — GoPay's hosted gateway, not a redirect target for this SDK's own flow
+## `gw_url` — GoPay's hosted gateway, not a redirect target in the client SDK checkout
 
-`createPayment()` returns a `gw_url` field. **Do not redirect to it as part of this SDK's
-own flow** (`createPayment()` → `chargePayment()`).
+`createPayment()` returns a `gw_url` field. **Do not redirect to it as part of the client SDK
+checkout** (`createPayment()` → `id` + `payment_secret` to a client SDK, which charges), nor
+before a charge from the server (`chargePayment()`).
 
 `gw_url` is the address of GoPay's **full hosted payment gateway**, offering the customer
 every payment method the eshop has enabled, with GoPay driving the payment while they are on
@@ -200,7 +201,8 @@ unchanged, and an immediate 3-D Secure redirect.
 ## v3 → v4 migration
 
 See `MIGRATION.md`. The SDK is v4-only — no source-level compat with the API v3 SDK, `gopay/payments-sdk-php`.
-The major changes: gateway URL and a create→charge flow replacing the default redirect flow;
+The major changes: gateway URL, and a checkout where the server creates the payment and a client
+SDK charges it, replacing the default redirect flow;
 `gw_url` remains available as the hosted-gateway integration.
 9 v3 methods (pre-auth, EET, account statement, payment instruments) have no v4 equivalent.
 Refunds, payment links and recurrences were all removed from the v4 API schema as unfinished

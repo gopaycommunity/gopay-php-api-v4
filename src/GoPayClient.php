@@ -164,13 +164,16 @@ final class GoPayClient
      *
      * POST /eshops/{goid}/payments
      *
+     * Hand the returned `id` and `payment_secret` to a client SDK, which charges
+     * the payment. Do it over your own authenticated channel, never in a URL.
+     *
      * The returned `gw_url` is GoPay's hosted payment gateway, offering the
-     * customer every method the eshop has enabled — a supported alternative to
-     * createPayment() → chargePayment(), not a legacy field. It cannot be
-     * embedded in the merchant's own checkout, which is the reason to drive the
-     * payment here instead, not any gap in what v4 covers. Drive one or the
-     * other for a given payment attempt, never both; getPaymentStatus() reports
-     * the outcome either way.
+     * customer every method the eshop has enabled — a supported integration of
+     * its own, not a legacy field. It cannot be embedded in the merchant's own
+     * checkout, which is the reason to drive the payment through a client SDK
+     * instead, not any gap in what v4 covers. Drive one or the other for a given
+     * payment attempt, never both; getPaymentStatus() reports the outcome either
+     * way.
      *
      * @param array<string, mixed> $params
      *
@@ -212,7 +215,10 @@ final class GoPayClient
     }
 
     /**
-     * Charge a payment using a payment instrument (card token, Apple Pay, Google Pay).
+     * Charge a payment from your server with a card: the card form's encrypted card
+     * (`ENCRYPTED_CARD`) or a saved card (`CARD_TOKEN`). Wallets cannot be charged
+     * from the server; a client SDK charges those, and usually the card as well.
+     * A card charge needs `browser_data` from the browser SDK's getBrowserData().
      *
      * POST /payments/{payment_id}/charge
      *
