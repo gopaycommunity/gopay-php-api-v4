@@ -70,8 +70,9 @@ final class GoPayClientTest extends TestCase
     }
 
     #[Test]
-    public function shareableKeyDoesNotAuthenticateRequests(): void
+    public function shareableKeyAloneDoesNotAuthenticateRequests(): void
     {
+        // logout() drops the client credentials too, so there is nothing to fetch a token with.
         $this->sdk->logout();
         $this->sdk->setShareableKey('sk_test');
         $sentBefore = \count($this->mockClient->getRequests());
@@ -84,6 +85,37 @@ final class GoPayClientTest extends TestCase
         }
 
         $this->assertCount($sentBefore, $this->mockClient->getRequests());
+    }
+
+    #[Test]
+    public function aTokenLostToAFailedRefreshIsFetchedAgainNotReplacedByTheShareableKey(): void
+    {
+        $this->sdk->setShareableKey('sk_test');
+        // A 401 whose refresh fails clears the token and keeps the client credentials: the
+        // state the old fallback answered with Basic client_id:shareable_key.
+        $this->mockClient->addResponse(new Response(401, [], '{}'));
+        $this->mockClient->addResponse(new Response(503, [], '{}'));
+        try {
+            $this->sdk->getPaymentStatus('pay-001');
+            $this->fail('Expected GoPaySdkException was not thrown.');
+        } catch (GoPaySdkException $e) {
+            $this->assertSame(ErrorCode::AuthRefreshFailed, $e->errorCode);
+        }
+        $this->assertFalse($this->sdk->isAuthenticated());
+
+        $this->mockClient->addResponse(new Response(200, [], '{"access_token":"fresh-tok","expires_in":3600,"token_type":"bearer"}'));
+        $this->queueJson(['id' => 'pay-001', 'state' => 'PAID']);
+
+        $this->assertSame('pay-001', $this->sdk->getPaymentStatus('pay-001')->getId());
+
+        $requests = $this->mockClient->getRequests();
+        $this->assertCount(5, $requests);
+        $this->assertStringEndsWith('/oauth2/token', (string) $requests[3]->getUri());
+        $this->assertSame('Bearer fresh-tok', $requests[4]->getHeaderLine('Authorization'));
+        $shareableKeyAuth = 'Basic ' . base64_encode('client_id:sk_test');
+        foreach ($requests as $request) {
+            $this->assertNotSame($shareableKeyAuth, $request->getHeaderLine('Authorization'));
+        }
     }
 
     // ── Payments ─────────────────────────────────────────────────────────────

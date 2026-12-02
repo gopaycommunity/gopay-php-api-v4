@@ -189,8 +189,9 @@ The client SDK charges the payment. The PHP server's part of the checkout:
 3. On `return_url`, one `getPaymentStatus()` (or `getChargeState()`) read under the server's
    token. The webhook is the authoritative signal.
 
-The server SDK has no wallet methods and no shareable-key auth: without a bearer token a request
-fails with `AUTH_TOKEN_MISSING`. A saved card is created on the server with
+The server SDK has no wallet methods and no shareable-key auth. Without a bearer token a request
+fetches one first when client credentials are stored (a failed refresh clears only the token),
+and fails with `AUTH_TOKEN_MISSING` when there are none. A saved card is created on the server with
 `tokenizeEncryptedCard($jwe)` from the card form's `return-payload` result, and the token goes
 back to the client, which charges it. A charge from the server (`chargePayment()` with
 `ENCRYPTED_CARD` or `CARD_TOKEN`) needs `browser_data` from the browser SDK's `getBrowserData()`,

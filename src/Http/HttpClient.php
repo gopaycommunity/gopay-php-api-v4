@@ -273,7 +273,8 @@ final class HttpClient
      * requestWithRetry() via the refresh callable) are responsible for emitting.
      *
      * On transient failures only the token is cleared (not the client credentials),
-     * so long-running workers can recover on the next request without re-authenticating.
+     * so long-running workers recover on the next request without re-authenticating:
+     * AuthHandler::injectAuth() fetches a new token before sending it.
      *
      * @throws GoPaySdkException
      */
@@ -457,7 +458,8 @@ final class HttpClient
      * Authorizes, sends and reads one request, with its ids on any error raised meanwhile.
      *
      * Authorization comes first and outside: a call refused for want of a token never went out,
-     * so it has no request to quote.
+     * so it has no request to quote. A token fetched on the way carries the ids of its own
+     * token request, as every refresh does.
      *
      * @template R
      *
@@ -475,7 +477,7 @@ final class HttpClient
         bool $isAuthRequest = false,
     ): mixed {
         try {
-            $request = $this->authHandler->injectAuth($request, $options);
+            $request = $this->authHandler->injectAuth($request, $options, fn() => $this->refresh());
         } catch (GoPaySdkException $e) {
             $this->emitError($e);
         }

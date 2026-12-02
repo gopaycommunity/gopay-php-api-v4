@@ -858,7 +858,7 @@ try {
 
 | Code | Meaning |
 |---|---|
-| `AuthTokenMissing` | No token; call `authenticate()` first |
+| `AuthTokenMissing` | No token and no client credentials to fetch one; call `authenticate()` first |
 | `AuthRefreshFailed` | Token refresh HTTP error |
 | `AuthInvalidResponse` | Token response missing required fields |
 | `AuthCredentialsMissing` | No stored client credentials |

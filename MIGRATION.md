@@ -18,8 +18,10 @@ The client SDK charges a payment, wallets included, so the server SDK no longer 
 `getGooglePayInfo()`, `getApplePayInfo()` and `validateApplePayMerchant()`. Google Pay and Apple
 Pay run in the browser SDK and the iOS and Android SDKs.
 
-A request without a bearer token used to go out with Basic `client_id:shareable_key`. It now
-fails with `AUTH_TOKEN_MISSING`: call `authenticate()` first. The shareable key is still what
+A request without a bearer token used to go out with Basic `client_id:shareable_key`. Now the
+SDK fetches a new token first when `authenticate()` has stored client credentials, for example
+after an earlier token refresh failed. Without client credentials the request fails with
+`AUTH_TOKEN_MISSING`: call `authenticate()` first. The shareable key is still what
 `getBrowserKeys()` hands to the client SDK.
 
 ### 1.7.0

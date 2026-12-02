@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GoPay\Payments\Tests\Unit\Http;
 
+use GoPay\Payments\Exception\ErrorCode;
 use GoPay\Payments\Exception\GoPaySdkException;
 use GoPay\Payments\Http\AuthHandler;
 use GoPay\Payments\Http\TokenStore;
@@ -43,11 +44,54 @@ final class AuthHandlerTest extends TestCase
         $this->assertFalse($injected->hasHeader('Authorization'));
     }
 
-    public function testInjectAuthThrowsWhenNoTokenAndNoShareableKey(): void
+    public function testInjectAuthThrowsWhenThereIsNoTokenAndOnlyAShareableKey(): void
     {
+        $this->tokenStore->setShareableKey('sk_test');
         $request = $this->factory->createRequest('GET', 'https://example.com/payments/123');
-        $this->expectException(GoPaySdkException::class);
-        $this->handler->injectAuth($request, null);
+
+        try {
+            $this->handler->injectAuth($request, null, fn() => $this->fail('No client credentials: nothing to fetch a token with.'));
+            $this->fail('Expected GoPaySdkException was not thrown.');
+        } catch (GoPaySdkException $e) {
+            $this->assertSame(ErrorCode::AuthTokenMissing, $e->errorCode);
+        }
+    }
+
+    public function testInjectAuthFetchesATokenWhenItWasClearedButCredentialsAreStored(): void
+    {
+        $this->tokenStore->setShareableKey('sk_test');
+        $this->tokenStore->setClientCredentials('client1', 'secret1', 'payment:read');
+        $this->tokenStore->setToken('old-token', 3600);
+        // What a refresh that failed on a network blip leaves behind.
+        $this->tokenStore->clearToken();
+        $refreshes = 0;
+
+        $injected = $this->handler->injectAuth(
+            $this->factory->createRequest('GET', 'https://example.com/payments/123'),
+            null,
+            function () use (&$refreshes): void {
+                $refreshes++;
+                $this->tokenStore->setToken('fresh-token', 3600);
+            },
+        );
+
+        $this->assertSame(1, $refreshes);
+        $this->assertSame('Bearer fresh-token', $injected->getHeaderLine('Authorization'));
+    }
+
+    public function testInjectAuthPassesOnTheErrorOfAFailedTokenFetch(): void
+    {
+        $this->tokenStore->setClientCredentials('client1', 'secret1', 'payment:read');
+        $request = $this->factory->createRequest('GET', 'https://example.com/payments/123');
+
+        try {
+            $this->handler->injectAuth($request, null, static function (): void {
+                throw new GoPaySdkException('[GoPaySDK] Token refresh failed: HTTP 503.', ErrorCode::AuthRefreshFailed);
+            });
+            $this->fail('Expected GoPaySdkException was not thrown.');
+        } catch (GoPaySdkException $e) {
+            $this->assertSame(ErrorCode::AuthRefreshFailed, $e->errorCode);
+        }
     }
 
     public function testRequestWithRetryRetries401(): void

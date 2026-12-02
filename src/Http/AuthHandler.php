@@ -31,11 +31,17 @@ final class AuthHandler
      * Skips injection for the token endpoint itself. Every other request needs a
      * bearer token: the shareable key is for the client SDKs, never for this one.
      *
+     * $refresh fetches a token when there is none but client credentials are stored,
+     * as after a refresh that failed on a network blip: see applyBearerToken().
+     *
+     * @param callable():void|null $refresh
+     *
      * @throws GoPaySdkException
      */
     public function injectAuth(
         RequestInterface $request,
         ?RequestOptions $options,
+        ?callable $refresh = null,
     ): RequestInterface {
         // Per-request override — used directly without touching the token store.
         if ($options?->accessToken !== null) {
@@ -47,19 +53,33 @@ final class AuthHandler
             return $request;
         }
 
-        return $this->applyBearerToken($request);
+        return $this->applyBearerToken($request, $refresh);
     }
 
     /**
      * Apply the stored bearer token, or throw if there is none.
      *
-     * Proactive refresh is handled in requestWithRetry() via isExpiringSoon().
+     * A failed refresh clears the token but keeps the client credentials. With
+     * credentials stored, a missing token is fetched first, so a long-running worker
+     * recovers on its next request instead of failing until it calls authenticate()
+     * again. A failed fetch throws the refresh's own error. Without credentials there
+     * is nothing to fetch with, and the request fails with AUTH_TOKEN_MISSING.
+     *
+     * Proactive refresh of a token about to expire is handled in requestWithRetry()
+     * via isExpiringSoon().
+     *
+     * @param callable():void|null $refresh
      *
      * @throws GoPaySdkException
      */
-    private function applyBearerToken(RequestInterface $request): RequestInterface
+    private function applyBearerToken(RequestInterface $request, ?callable $refresh): RequestInterface
     {
         $token = $this->tokenStore->getAccessToken();
+
+        if ($token === null && $refresh !== null && $this->tokenStore->hasClientCredentials()) {
+            ($refresh)();
+            $token = $this->tokenStore->getAccessToken();
+        }
 
         if ($token === null) {
             throw new GoPaySdkException(
