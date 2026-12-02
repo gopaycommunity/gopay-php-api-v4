@@ -92,13 +92,6 @@ final class HttpClientTest extends TestCase
         $this->assertNotNull($caught);
     }
 
-    public function testGetArrayReturnsDecodedBody(): void
-    {
-        $this->mockClient->addResponse(new Response(200, [], '{"foo":"bar"}'));
-        $result = $this->http->getArray('/some/path');
-        $this->assertSame(['foo' => 'bar'], $result);
-    }
-
     public function testDebugLoggingDoesNotThrow(): void
     {
         $http = new HttpClient(

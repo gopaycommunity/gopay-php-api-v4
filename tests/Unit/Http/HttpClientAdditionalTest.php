@@ -89,18 +89,6 @@ final class HttpClientAdditionalTest extends TestCase
     }
 
     #[Test]
-    public function postArrayReturnsDecodedArray(): void
-    {
-        $responseBody = json_encode(['token' => 'card-token-xyz', 'card_id' => 'card-001'], JSON_THROW_ON_ERROR);
-        $this->mockClient->addResponse(new Response(200, [], $responseBody));
-
-        $result = $this->http->postArray('/some/path', ['key' => 'val']);
-
-        $this->assertArrayHasKey('token', $result);
-        $this->assertSame('card-token-xyz', $result['token']);
-    }
-
-    #[Test]
     public function requestOptionsExtraHeadersAreAttached(): void
     {
         $this->mockClient->addResponse(new Response(204));
@@ -143,19 +131,6 @@ final class HttpClientAdditionalTest extends TestCase
         $this->assertSame('POST', $requests[0]->getMethod());
         $this->assertSame('application/x-www-form-urlencoded', $requests[0]->getHeaderLine('Content-Type'));
         $this->assertInstanceOf(\GoPay\Payments\Generated\Model\PaymentDetails::class, $result);
-    }
-
-    #[Test]
-    public function getArrayThrowsUnexpectedResponseOnNonObjectResponse(): void
-    {
-        $this->mockClient->addResponse(new Response(200, [], '[1,2,3]'));
-
-        try {
-            $this->http->getArray('/payments/pay-001/google-pay/info');
-            $this->fail('Expected GoPaySdkException');
-        } catch (GoPaySdkException $e) {
-            $this->assertSame(ErrorCode::UnexpectedResponse, $e->errorCode);
-        }
     }
 
     #[Test]

@@ -157,21 +157,6 @@ final class HttpClient
     }
 
     /**
-     * GET, returning the decoded JSON as a plain PHP array (no DTO hydration).
-     * Use for endpoints whose response shape varies or is opaque (object responses).
-     *
-     * @throws GoPaySdkException
-     * @throws GoPayHttpException
-     *
-     * @return array<string, mixed>
-     */
-    public function getArray(string $path, ?RequestOptions $options = null): array
-    {
-        $request = $this->buildRequest('GET', $path, null, $options);
-        return $this->exchange($request, $options, fn(ResponseInterface $response): array => $this->decodeJsonObject((string) $response->getBody()));
-    }
-
-    /**
      * GET, returning the decoded JSON object as a `\stdClass` (no DTO hydration).
      * For responses the caller maps itself, such as events, whose variants the generated
      * models cannot tell apart.
@@ -212,23 +197,6 @@ final class HttpClient
 
             return $read($data);
         });
-    }
-
-    /**
-     * POST, returning the decoded JSON as a plain PHP array (no DTO hydration).
-     *
-     * @param array<string, mixed>|null $body
-     *
-     * @throws GoPaySdkException
-     * @throws GoPayHttpException
-     *
-     * @return array<string, mixed>
-     */
-    public function postArray(string $path, ?array $body, ?RequestOptions $options = null): array
-    {
-        $encoded = $this->encodeBody($body);
-        $request = $this->buildRequest('POST', $path, $encoded, $options, self::APPLICATION_JSON);
-        return $this->exchange($request, $options, fn(ResponseInterface $response): array => $this->decodeJsonObject((string) $response->getBody()));
     }
 
     /**
@@ -625,23 +593,6 @@ final class HttpClient
             },
             $this->decodeJsonObjectList($json),
         );
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function decodeJsonObject(string $json): array
-    {
-        $data = json_decode($json, true);
-        if (!is_array($data) || array_is_list($data)) {
-            $this->emitError(new GoPaySdkException(
-                '[GoPaySDK] Failed to parse API response as JSON object.',
-                ErrorCode::UnexpectedResponse,
-            ));
-        }
-
-        /** @var array<string, mixed> $data */
-        return $data;
     }
 
     /**
