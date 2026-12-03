@@ -82,6 +82,46 @@ final class TokenStoreTest extends TestCase
         $this->assertSame('client1', $store->getClientId());
     }
 
+    public function testRejectDropsTheTokenAndKeepsTheCredentials(): void
+    {
+        $store = new TokenStore();
+        $store->setClientCredentials('client1', 'secret1', 'payment:read');
+        $store->setToken('tok_abc', 3600);
+        $this->assertFalse($store->isRejected());
+
+        $store->reject();
+
+        $this->assertTrue($store->isRejected());
+        $this->assertFalse($store->hasAccessToken());
+        $this->assertTrue($store->hasClientCredentials());
+    }
+
+    public function testClearTokenDoesNotReject(): void
+    {
+        $store = new TokenStore();
+        $store->setClientCredentials('client1', 'secret1', 'payment:read');
+        $store->clearToken();
+        $this->assertFalse($store->isRejected());
+    }
+
+    public function testNewCredentialsATokenOrClearLiftTheRejection(): void
+    {
+        $store = new TokenStore();
+        $store->setClientCredentials('client1', 'secret1', 'payment:read');
+
+        $store->reject();
+        $store->setClientCredentials('client1', 'secret1', 'payment:read payment:write');
+        $this->assertFalse($store->isRejected());
+
+        $store->reject();
+        $store->setToken('tok_cached', 3600);
+        $this->assertFalse($store->isRejected());
+
+        $store->reject();
+        $store->clear();
+        $this->assertFalse($store->isRejected());
+    }
+
     public function testShareableKeyGetterSetter(): void
     {
         $store = new TokenStore();

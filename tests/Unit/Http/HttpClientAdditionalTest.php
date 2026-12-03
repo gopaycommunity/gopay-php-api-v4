@@ -254,6 +254,49 @@ final class HttpClientAdditionalTest extends TestCase
     }
 
     #[Test]
+    public function aTokenEndpointRefusalStopsFurtherTokenFetches(): void
+    {
+        $this->http->getTokenStore()->setClientCredentials('client1', 'wrong-secret', 'payment:read');
+        $this->mockClient->addResponse(new Response(401, [], '{"error":"invalid_client"}'));
+
+        try {
+            $this->http->refresh();
+        } catch (GoPaySdkException $e) {
+            $this->assertSame(ErrorCode::AuthRefreshFailed, $e->errorCode);
+        }
+        $this->assertTrue($this->http->getTokenStore()->isRejected());
+        $sent = \count($this->mockClient->getRequests());
+
+        try {
+            $this->http->delete('/some/path');
+            $this->fail('Expected GoPaySdkException was not thrown.');
+        } catch (GoPaySdkException $e) {
+            $this->assertSame(ErrorCode::AuthTokenMissing, $e->errorCode);
+        }
+        $this->assertCount($sent, $this->mockClient->getRequests());
+    }
+
+    #[Test]
+    public function aTransientTokenEndpointErrorIsRetriedOnTheNextRequest(): void
+    {
+        $this->http->getTokenStore()->setClientCredentials('client1', 'secret1', 'payment:read');
+        $this->mockClient->addResponse(new Response(503));
+
+        try {
+            $this->http->refresh();
+        } catch (GoPaySdkException) {
+        }
+        $this->assertFalse($this->http->getTokenStore()->isRejected());
+
+        $this->mockClient->addResponse(new Response(200, [], '{"access_token":"fresh","expires_in":3600}'));
+        $this->mockClient->addResponse(new Response(204));
+        $this->http->delete('/some/path');
+
+        $requests = $this->mockClient->getRequests();
+        $this->assertSame('Bearer fresh', $requests[\count($requests) - 1]->getHeaderLine('Authorization'));
+    }
+
+    #[Test]
     public function refreshPreservesCredentialsOnTransientError(): void
     {
         $this->http->getTokenStore()->setClientCredentials('client1', 'secret1', 'payment:read');

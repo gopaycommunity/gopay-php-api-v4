@@ -94,6 +94,33 @@ final class AuthHandlerTest extends TestCase
         }
     }
 
+    public function testAFreshTokenRefusedAgainStopsFurtherTokenFetches(): void
+    {
+        $this->tokenStore->setClientCredentials('client1', 'secret1', 'payment:read');
+        $this->tokenStore->setToken('old-token', 3600);
+        $this->mockClient->addResponse(new Response(401));
+        $this->mockClient->addResponse(new Response(401));
+        $request = $this->factory->createRequest('GET', 'https://example.com/payments/123')
+            ->withHeader('Authorization', 'Bearer old-token');
+
+        try {
+            $this->handler->requestWithRetry($request, $this->mockClient, false, null, fn() => $this->tokenStore->setToken('new-token', 3600));
+            $this->fail('Expected GoPaySdkException was not thrown.');
+        } catch (GoPaySdkException $e) {
+            $this->assertSame(ErrorCode::AuthUnauthorized, $e->errorCode);
+        }
+        $this->assertTrue($this->tokenStore->isRejected());
+        $this->assertTrue($this->tokenStore->hasClientCredentials());
+
+        try {
+            $this->handler->injectAuth($request, null, fn() => $this->fail('A refused client must not fetch another token.'));
+            $this->fail('Expected GoPaySdkException was not thrown.');
+        } catch (GoPaySdkException $e) {
+            $this->assertSame(ErrorCode::AuthTokenMissing, $e->errorCode);
+            $this->assertStringContainsString('call authenticate() again', $e->getMessage());
+        }
+    }
+
     public function testRequestWithRetryRetries401(): void
     {
         $this->tokenStore->setClientCredentials('client1', 'secret1', 'payment:read');

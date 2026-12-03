@@ -22,11 +22,15 @@ final class TokenStore
 
     private ?string $shareableKey = null;
 
+    /** The API refused the stored credentials or scope; see reject(). */
+    private bool $rejected = false;
+
     public function setToken(string $accessToken, int $expiresIn): void
     {
         $this->accessToken = $accessToken;
         $this->expiresIn = $expiresIn;
         $this->issuedAt = time();
+        $this->rejected = false;
     }
 
     public function setClientCredentials(string $clientId, string $clientSecret, string $scope): void
@@ -36,6 +40,7 @@ final class TokenStore
         $this->scope = $scope;
         // Clear stale token when credentials change.
         $this->clearToken();
+        $this->rejected = false;
     }
 
     public function clear(): void
@@ -44,6 +49,25 @@ final class TokenStore
         $this->clientId = null;
         $this->clientSecret = null;
         $this->scope = null;
+        $this->rejected = false;
+    }
+
+    /**
+     * Drop the token after the API refused the stored credentials or scope: a fresh
+     * token still got 401, or the token endpoint answered 400, 401 or 403. A new token
+     * from the same credentials would be refused too, so none is fetched until
+     * setClientCredentials() (authenticate()) or setToken() runs again. The credentials
+     * stay, so getBrowserKeys() still has the client_id.
+     */
+    public function reject(): void
+    {
+        $this->clearToken();
+        $this->rejected = true;
+    }
+
+    public function isRejected(): bool
+    {
+        return $this->rejected;
     }
 
     /**

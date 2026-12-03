@@ -274,7 +274,9 @@ final class HttpClient
      *
      * On transient failures only the token is cleared (not the client credentials),
      * so long-running workers recover on the next request without re-authenticating:
-     * AuthHandler::injectAuth() fetches a new token before sending it.
+     * AuthHandler::injectAuth() fetches a new token before sending it. A 400, 401 or
+     * 403 is not transient: the credentials or the scope are wrong, so the store
+     * remembers the refusal and no request fetches a token until authenticate() runs.
      *
      * @throws GoPaySdkException
      */
@@ -334,10 +336,15 @@ final class HttpClient
             error_log(sprintf('[GoPaySDK] ← %d %s', $response->getStatusCode(), $url));
         }
 
-        if ($response->getStatusCode() < 200 || $response->getStatusCode() >= 300) {
-            $this->tokenStore->clearToken();
+        $status = $response->getStatusCode();
+        if ($status < 200 || $status >= 300) {
+            if (\in_array($status, [400, 401, 403], true)) {
+                $this->tokenStore->reject();
+            } else {
+                $this->tokenStore->clearToken();
+            }
             throw $failed(new GoPaySdkException(
-                sprintf('[GoPaySDK] Token refresh failed: HTTP %d.', $response->getStatusCode()),
+                sprintf('[GoPaySDK] Token refresh failed: HTTP %d.', $status),
                 ErrorCode::AuthRefreshFailed,
             ));
         }

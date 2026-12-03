@@ -21,7 +21,9 @@ Pay run in the browser SDK and the iOS and Android SDKs.
 A request without a bearer token used to go out with Basic `client_id:shareable_key`. Now the
 SDK fetches a new token first when `authenticate()` has stored client credentials, for example
 after an earlier token refresh failed. Without client credentials the request fails with
-`AUTH_TOKEN_MISSING`: call `authenticate()` first. The shareable key is still what
+`AUTH_TOKEN_MISSING`: call `authenticate()` first. It fails the same way after the API refused
+the credentials or the scope (`AUTH_UNAUTHORIZED`, or a token refresh answered with HTTP 400, 401
+or 403), until `authenticate()` runs again. The shareable key is still what
 `getBrowserKeys()` hands to the client SDK.
 
 ### 1.7.0

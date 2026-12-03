@@ -118,6 +118,37 @@ final class GoPayClientTest extends TestCase
         }
     }
 
+    #[Test]
+    public function aRefusedScopeFailsFastUntilAuthenticateRunsAgain(): void
+    {
+        // The token works for nothing: 401, a fresh token, 401 again.
+        $this->mockClient->addResponse(new Response(401, [], '{}'));
+        $this->mockClient->addResponse(new Response(200, [], '{"access_token":"fresh-tok","expires_in":3600,"token_type":"bearer"}'));
+        $this->mockClient->addResponse(new Response(401, [], '{}'));
+        try {
+            $this->sdk->getPaymentStatus('pay-001');
+            $this->fail('Expected GoPaySdkException was not thrown.');
+        } catch (GoPaySdkException $e) {
+            $this->assertSame(ErrorCode::AuthUnauthorized, $e->errorCode);
+        }
+        $sent = \count($this->mockClient->getRequests());
+
+        // No token request and no API call: the same credentials would be refused again.
+        try {
+            $this->sdk->getPaymentStatus('pay-001');
+            $this->fail('Expected GoPaySdkException was not thrown.');
+        } catch (GoPaySdkException $e) {
+            $this->assertSame(ErrorCode::AuthTokenMissing, $e->errorCode);
+        }
+        $this->assertCount($sent, $this->mockClient->getRequests());
+
+        $this->mockClient->addResponse(new Response(200, [], '{"access_token":"scoped-tok","expires_in":3600,"token_type":"bearer"}'));
+        $this->sdk->authenticate('client_id', 'client_secret', 'payment:read');
+        $this->queueJson(['id' => 'pay-001', 'state' => 'PAID']);
+
+        $this->assertSame('pay-001', $this->sdk->getPaymentStatus('pay-001')->getId());
+    }
+
     // ── Payments ─────────────────────────────────────────────────────────────
 
     #[Test]

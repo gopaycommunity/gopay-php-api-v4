@@ -858,11 +858,11 @@ try {
 
 | Code | Meaning |
 |---|---|
-| `AuthTokenMissing` | No token and no client credentials to fetch one; call `authenticate()` first |
+| `AuthTokenMissing` | No token, and no client credentials to fetch one or the API refused them; call `authenticate()` |
 | `AuthRefreshFailed` | Token refresh HTTP error |
 | `AuthInvalidResponse` | Token response missing required fields |
 | `AuthCredentialsMissing` | No stored client credentials |
-| `AuthUnauthorized` | Still 401 after token refresh |
+| `AuthUnauthorized` | Still 401 after token refresh, typically a missing scope. Later calls fail with `AuthTokenMissing` until `authenticate()` runs again |
 | `NetworkError` | Transport-level failure, including timeouts |
 | `ChargeTimeout` | `awaitChargeState()` or `awaitRefundState()` timed out |
 | `ChargeFailed` | Charge reached FAILED state |

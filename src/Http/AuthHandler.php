@@ -63,7 +63,10 @@ final class AuthHandler
      * credentials stored, a missing token is fetched first, so a long-running worker
      * recovers on its next request instead of failing until it calls authenticate()
      * again. A failed fetch throws the refresh's own error. Without credentials there
-     * is nothing to fetch with, and the request fails with AUTH_TOKEN_MISSING.
+     * is nothing to fetch with, and the request fails with AUTH_TOKEN_MISSING. So it
+     * does when the API refused the credentials or the scope (TokenStore::reject()):
+     * a new token would be refused too, and failing at once spares the token request
+     * and the 401 round trips.
      *
      * Proactive refresh of a token about to expire is handled in requestWithRetry()
      * via isExpiringSoon().
@@ -76,14 +79,18 @@ final class AuthHandler
     {
         $token = $this->tokenStore->getAccessToken();
 
-        if ($token === null && $refresh !== null && $this->tokenStore->hasClientCredentials()) {
+        $rejected = $this->tokenStore->isRejected();
+
+        if ($token === null && !$rejected && $refresh !== null && $this->tokenStore->hasClientCredentials()) {
             ($refresh)();
             $token = $this->tokenStore->getAccessToken();
         }
 
         if ($token === null) {
             throw new GoPaySdkException(
-                '[GoPaySDK] No access token available. Call authenticate() first.',
+                $rejected
+                    ? '[GoPaySDK] No access token: the API refused the client credentials or the scope. Fix them and call authenticate() again.'
+                    : '[GoPaySDK] No access token available. Call authenticate() first.',
                 ErrorCode::AuthTokenMissing,
             );
         }
@@ -143,9 +150,10 @@ final class AuthHandler
         $retryResponse = $client->sendRequest($retryRequest);
 
         if ($retryResponse->getStatusCode() === 401) {
-            // Persistent auth failure: clear the token but preserve credentials so the
-            // caller can re-authenticate without providing client ID/secret again.
-            $this->tokenStore->clearToken();
+            // Persistent auth failure: even a fresh token is refused, typically for a
+            // missing scope. Later requests fail at once instead of fetching tokens the
+            // API refuses too, until authenticate() runs again.
+            $this->tokenStore->reject();
             throw new GoPaySdkException(
                 '[GoPaySDK] Request unauthorized after token refresh. Check OAuth2 scopes.',
                 ErrorCode::AuthUnauthorized,
