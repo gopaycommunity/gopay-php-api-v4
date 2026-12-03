@@ -1,3 +1,17 @@
+## [1.7.1](https://github.com/gopaycommunity/gopay-php-api-v4/compare/1.7.0...1.7.1) (2026-12-03)
+
+### Bug Fixes
+
+* **docs:** badges that load through GitHub's image proxy GPOMA-2694 ([42388f8](https://github.com/gopaycommunity/gopay-php-api-v4/commit/42388f8011c3f349ecbc2d46dc94cdfaa3771da4))
+* **docs:** name the SDK packages as published, add the MIT licence text, fix the sideload path GPOMA-2694 ([5f04488](https://github.com/gopaycommunity/gopay-php-api-v4/commit/5f044882ba900b80760a2652c7a5fec9f1e95c42))
+* **docs:** the client SDK charges in the docblocks and the guides too GPOMA-2781 ([043c4fb](https://github.com/gopaycommunity/gopay-php-api-v4/commit/043c4fb35327eb91a5be9d04fbfb9b4c154bcccb))
+* **docs:** the client SDK charges, the server creates and confirms GPOMA-2781 ([93f92a8](https://github.com/gopaycommunity/gopay-php-api-v4/commit/93f92a83da8c2845ef8ba9c6c128ce39773da6df))
+* drop getArray() and postArray(), unused since the wallet methods went GPOMA-2781 ([74f6fd5](https://github.com/gopaycommunity/gopay-php-api-v4/commit/74f6fd592b5b990524508ea232868ca65cb32d9f))
+* fetch a token when client credentials are stored, instead of failing GPOMA-2781 ([26c6b8f](https://github.com/gopaycommunity/gopay-php-api-v4/commit/26c6b8fdf21e7b71b68f3e5918661837d622f05c))
+* leave the wallets and the shareable key to the client SDKs GPOMA-2781 ([a017297](https://github.com/gopaycommunity/gopay-php-api-v4/commit/a017297ecd3ae79fb0a3ad0248ca570a8acd44c2))
+* stop fetching tokens once the API refuses the credentials or scope GPOMA-2781 ([281a6b7](https://github.com/gopaycommunity/gopay-php-api-v4/commit/281a6b7118f630cbbc65b7719c03b121a628d770))
+* update api from next spec GPOMA-2781 ([0758404](https://github.com/gopaycommunity/gopay-php-api-v4/commit/07584048365167e1a3d70be0b9c0ddb6918ee4fe))
+
 ## [1.7.0](https://github.com/gopaycommunity/gopay-php-api-v4/compare/1.6.1...1.7.0) (2026-11-06)
 
 ### Features
